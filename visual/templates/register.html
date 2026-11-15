@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Регистрация{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 500px; margin: 40px auto;">
+    <h2 style="margin-bottom: 20px;">Регистрация</h2>
+    <form method="POST" action="/register">
+        <div style="margin-bottom: 15px;">
+            <label>Никнейм (латиница и цифры, от 3 до 20):</label><br>
+            <input type="text" name="username" required pattern="[A-Za-z0-9_]{3,20}" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px;">
+        </div>
+        <div style="margin-bottom: 15px;">
+            <label>Имя для показа (необязательно):</label><br>
+            <input type="text" name="display_name" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px;">
+        </div>
+        <div style="margin-bottom: 15px;">
+            <label>Пароль (минимум 8 символов):</label><br>
+            <input type="password" name="password" required minlength="8" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px;">
+        </div>
+        <div style="margin-bottom: 20px;">
+            <label>Повтор пароля:</label><br>
+            <input type="password" name="password_confirm" required minlength="8" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px;">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 10px;">Зарегистрироваться</button>
+    </form>
+    <p class="hint" style="text-align: center; margin-top: 15px;">Уже есть аккаунт? <a href="{{ url_for('auth.login') }}">Войти</a></p>
+</div>
+{% endblock %}

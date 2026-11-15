@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<section class="card stub">
+  <h1>{{ title }}</h1>
+  <p class="muted">Страница в разработке.</p>
+  <p>{{ description }}</p>
+  <a class="btn" href="{{ url_for('index') }}">← На главную</a>
+</section>
+{% endblock %}

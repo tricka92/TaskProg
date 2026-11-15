@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Главная{% endblock %}
+
+{% block content %}
+
+  <section class="hero">
+    <div>
+      <h1>Добрый день!</h1>
+      <p class="muted">Воскресенье, 18 октября · семестр «Осень 2026» · данные из БД</p>
+    </div>
+    <div class="actions">
+      <a class="btn btn-primary" href="{{ url_for('page', page='projects') }}">+ Проект</a>
+      <a class="btn btn-primary" href="{{ url_for('page', page='projects') }}">+ Задача</a>
+      <a class="btn" href="{{ url_for('export_json') }}">Скачать JSON</a>
+      <a class="btn" href="{{ url_for('page', page='templates') }}">Загрузить шаблон семестра</a>
+      <a class="btn" href="{{ url_for('page', page='plan') }}">Пересобрать план</a>
+      <a class="btn" href="{{ url_for('page', page='reports') }}">Сформировать отчёт</a>
+    </div>
+  </section>
+
+  <!-- Сводка (теперь данные из БД) -->
+  <section class="stats" aria-label="Сводка">
+    <div class="card stat cat-1">
+      <span class="stat-value">{{ stats.total }}</span>
+      <span class="stat-label">всего задач</span>
+    </div>
+    <div class="card stat cat-2">
+      <span class="stat-value">{{ stats.done }}</span>
+      <span class="stat-label">выполнено</span>
+    </div>
+    <div class="card stat cat-5">
+      <span class="stat-value">{{ stats.debt }}</span>
+      <span class="stat-label">в долгу</span>
+    </div>
+    <div class="card stat cat-4">
+      <span class="stat-value">7 <small>из 5 ч</small></span>
+      <span class="stat-label">нагрузка на сегодня</span>
+    </div>
+  </section>
+
+  <div class="layout">
+    <div class="column">
+      <section class="card">
+        <div class="card-head">
+          <h2>Сегодня делаю</h2>
+          <a href="{{ url_for('page', page='today') }}">Открыть →</a>
+        </div>
+        <div class="card-body">
+          <ul class="task-list">
+            <!-- Пока оставим заглушку, потом выведем сюда реальные задачи -->
+            <li>
+              <input type="checkbox" id="t1" disabled>
+              <label for="t1"><span class="tag cat-2">СП</span> №6</label>
+              <span class="muted">2 ч · сдать 20.10</span>
+            </li>
+          </ul>
+          <p class="hint">Не успел? Отметь задачу невыполненной, и план пересоберётся.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Проекты</h2>
+          <a href="{{ url_for('page', page='projects') }}">Все проекты →</a>
+        </div>
+        <div class="card-body">
+          <ul class="progress-list">
+            {% for p in projects %}
+            <li>
+              <span class="tag {{ p.color }}">{{ p.name }}</span>
+              <progress value="{{ p.done }}" max="{{ p.total }}"></progress>
+              <span class="muted">{{ p.done }} из {{ p.total }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <div class="column">
+      <section class="card">
+        <div class="card-head">
+          <h2>Ближайшие сдачи</h2>
+          <a href="{{ url_for('page', page='plan') }}">План →</a>
+        </div>
+        <div class="card-body">
+          <ul class="deadline-list">
+            <li><strong>19.10</strong> КПО №4, КПО №5</li>
+            <li><strong>20.10</strong> СП №6, СП №7</li>
+            <li><strong>21.10</strong> ОИБ №6</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Нагрузка на неделю</h2>
+        </div>
+        <div class="card-body">
+          <div class="bars" aria-label="Часы по дням недели, лимит 5 часов">
+            <div class="bar"><span style="--h: 70%"></span><small>Пн</small></div>
+            <div class="bar"><span style="--h: 70%"></span><small>Вт</small></div>
+            <div class="bar"><span style="--h: 70%"></span><small>Ср</small></div>
+            <div class="bar"><span style="--h: 70%"></span><small>Чт</small></div>
+            <div class="bar"><span style="--h: 0%"></span><small>Пт</small></div>
+            <div class="bar"><span style="--h: 0%"></span><small>Сб</small></div>
+            <div class="bar bar-over"><span style="--h: 100%"></span><small>Вс</small></div>
+          </div>
+          <p class="hint">Красный столбец: на этот день запланировано больше лимита.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Отчёты</h2>
+          <a href="{{ url_for('page', page='reports') }}">Все отчёты →</a>
+        </div>
+        <div class="card-body">
+          <ul class="link-list">
+            <li><a href="{{ url_for('page', page='reports') }}">Отчёт по проекту</a></li>
+            <li><a href="{{ url_for('page', page='reports') }}">Отчёт по долгам</a></li>
+            <li><a href="{{ url_for('page', page='reports') }}">Отчёт за период</a></li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </div>
+
+{% endblock %}

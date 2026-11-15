@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}TaskProg{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}">TaskProg</a>
+
+    <nav class="nav" aria-label="Основное меню">
+      {% if session.get('user_id') %}
+        {% for item in nav_items %}
+          <a href="{{ item.url }}"{% if item.key == active %} class="active" aria-current="page"{% endif %}>{{ item.title }}</a>
+        {% endfor %}
+      {% endif %}
+    </nav>
+
+    <div class="auth" style="display: flex; gap: 15px; align-items: center; margin-left: auto;">
+      {% if session.get('user_id') %}
+    <span style="font-weight: 600; color: var(--text);">👤 {{ session.get('username') }}</span>
+    <a href="{{ url_for('auth.logout') }}" class="btn" style="padding: 4px 10px;">Выйти</a>
+{% else %}
+    <a href="{{ url_for('auth.login') }}" style="font-weight: 600; text-decoration: none; color: var(--text);">Войти</a>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-primary" style="padding: 4px 10px;">Регистрация</a>
+{% endif %}
+    </div>
+
+    <div class="lang" aria-label="Язык интерфейса" style="margin-left: 20px;">
+      <a href="#" class="active">RU</a>
+      <a href="#">EN</a>
+    </div>
+  </header>
+
+  <main class="container" style="margin-top: 20px;">
+    {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        {% for message in messages %}
+          <div style="background: #fde8e8; color: #d64545; padding: 10px; border-radius: 5px; margin-bottom: 15px; border: 1px solid #f5c6cb;">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    TaskProg · информационная система ведения задач и проектов · курсовой проект по КПО
+  </footer>
+
+</body>
+</html>

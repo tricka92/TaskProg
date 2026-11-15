@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Редактировать проект' if project else 'Создать проект' }}{% endblock %}
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 40px auto;">
+    <h2 style="margin-bottom: 20px;">
+        {{ 'Редактировать проект' if project else 'Новый проект' }}
+    </h2>
+
+    <form method="POST" action="{{ url_for('projects.edit_project', project_id=project.id) if project else url_for('projects.create_project') }}">
+        <div style="margin-bottom: 15px;">
+            <label>Название проекта (обязательно):</label><br>
+            <input type="text" name="name" required minlength="3" maxlength="100"
+                   value="{{ project.name if project else '' }}"
+                   placeholder="Например: Курсовой проект по КПО"
+                   style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px;">
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label>Описание (необязательно):</label><br>
+            <textarea name="description" rows="3"
+                      placeholder="О чем этот проект?"
+                      style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px;">{{ project.description if project else '' }}</textarea>
+        </div>
+
+        <div style="margin-bottom: 15px;">
+            <label>Срок сдачи (необязательно):</label><br>
+            <input type="date" name="due_date"
+                   value="{{ project.deadline if project else '' }}"
+                   style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px;">
+        </div>
+
+        <div style="margin-bottom: 20px;">
+            <label>Цвет метки (для визуального выделения):</label><br>
+            <select name="color" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 5px;">
+                {% if project and project.color_class == 'cat-1' %}<option value="cat-1" selected>Синий</option>{% else %}<option value="cat-1">Синий</option>{% endif %}
+                {% if project and project.color_class == 'cat-2' %}<option value="cat-2" selected>Зеленый</option>{% else %}<option value="cat-2">Зеленый</option>{% endif %}
+                {% if project and project.color_class == 'cat-3' %}<option value="cat-3" selected>Фиолетовый</option>{% else %}<option value="cat-3">Фиолетовый</option>{% endif %}
+                {% if project and project.color_class == 'cat-4' %}<option value="cat-4" selected>Оранжевый</option>{% else %}<option value="cat-4">Оранжевый</option>{% endif %}
+                {% if project and project.color_class == 'cat-5' %}<option value="cat-5" selected>Розовый</option>{% else %}<option value="cat-5">Розовый</option>{% endif %}
+                {% if project and project.color_class == 'cat-6' %}<option value="cat-6" selected>Серый</option>{% else %}<option value="cat-6">Серый</option>{% endif %}
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%; padding: 10px; font-size: 1.1rem;">
+            {{ 'Сохранить изменения' if project else 'Создать проект' }}
+        </button>
+    </form>
+</div>
+{% endblock %}
