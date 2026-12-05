@@ -2,9 +2,11 @@ from datetime import datetime
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, abort
 from database.db_config import db
 from functional.validators.project_validator import validate_project_data
-from functional.services.project import create_new_project
+from functional.validators.task_validator import validate_task_data # <--- Импортируем валидатор задач
+from functional.services.project import create_new_project, delete_project_by_id
+from functional.services.task import create_new_task
 from functional.helpers import login_required, NAV_ITEMS
-from database.models import Project, ProjectMember, Task
+from database.models import Project, ProjectMember, Task, User
 
 projects_bp = Blueprint('projects', __name__)
 
@@ -35,7 +37,6 @@ def create_project():
 
     return render_template('project_form.html', nav_items=NAV_ITEMS, active='projects')
 
-
 @projects_bp.route('/projects')
 @login_required
 def list_projects():
@@ -60,7 +61,6 @@ def list_projects():
 
     return render_template('projects_list.html', nav_items=NAV_ITEMS, active='projects', projects=projects_data)
 
-
 @projects_bp.route('/projects/<int:project_id>')
 @login_required
 def project_detail(project_id):
@@ -75,7 +75,6 @@ def project_detail(project_id):
     members = ProjectMember.query.filter_by(project_id=project_id).all()
 
     return render_template('project_detail.html', nav_items=NAV_ITEMS, active='projects', project=project, tasks=tasks, members=members)
-
 
 @projects_bp.route('/projects/<int:project_id>/edit', methods=['GET', 'POST'])
 @login_required
@@ -108,3 +107,91 @@ def edit_project(project_id):
         return redirect(url_for('projects.project_detail', project_id=project.id))
 
     return render_template('project_form.html', nav_items=NAV_ITEMS, active='projects', project=project)
+
+
+@projects_bp.route('/projects/<int:project_id>/delete', methods=['POST'])
+@login_required
+def delete_project(project_id):
+    project = Project.query.get_or_404(project_id)
+
+    if project.owner_id != session.get('user_id'):
+        flash('У вас нет прав на удаление этого проекта.', 'error')
+        return redirect(url_for('projects.project_detail', project_id=project.id))
+
+    name = project.name
+    delete_project_by_id(project_id)
+    flash(f'Проект "{name}" был удален.', 'success')
+    return redirect(url_for('projects.list_projects'))
+
+@projects_bp.route('/projects/<int:project_id>/add_member', methods=['POST'])
+@login_required
+def add_member(project_id):
+    project = Project.query.get_or_404(project_id)
+
+    if project.owner_id != session.get('user_id'):
+        flash('Только владелец может добавлять участников.', 'error')
+        return redirect(url_for('projects.project_detail', project_id=project.id))
+
+    username = request.form.get('username')
+    user_to_add = User.query.filter_by(username=username).first()
+
+    if not user_to_add:
+        flash(f'Пользователь с ником "{username}" не найден.', 'error')
+        return redirect(url_for('projects.project_detail', project_id=project.id))
+
+    existing = ProjectMember.query.filter_by(project_id=project.id, user_id=user_to_add.id).first()
+    if existing:
+        flash(f'Пользователь "{username}" уже участвует в проекте.', 'error')
+        return redirect(url_for('projects.project_detail', project_id=project.id))
+
+    new_member = ProjectMember(
+        project_id=project.id,
+        user_id=user_to_add.id,
+        role='участник'
+    )
+    db.session.add(new_member)
+    db.session.commit()
+
+    flash(f'Пользователь "{username}" добавлен в проект!', 'success')
+    return redirect(url_for('projects.project_detail', project_id=project.id))
+
+@projects_bp.route('/projects/<int:project_id>/tasks/new', methods=['GET', 'POST'])
+@login_required
+def create_task(project_id):
+    project = Project.query.get_or_404(project_id)
+    user_id = session.get('user_id')
+
+    if project.owner_id != user_id:
+        flash('Только владелец проекта может добавлять задачи.', 'error')
+        return redirect(url_for('projects.project_detail', project_id=project.id))
+
+    if request.method == 'POST':
+        title = request.form['title']
+        description = request.form.get('description', '')
+        status = request.form.get('status', 'Новая')
+        priority = request.form.get('priority', 2)
+        due_date_str = request.form.get('due_date')
+        estimated_hours = request.form.get('estimated_hours')
+        assignee_id = request.form.get('assignee_id')
+
+        errors = validate_task_data(title, description)
+        if errors:
+            flash(list(errors.values())[0], 'error')
+            return redirect(url_for('projects.create_task', project_id=project.id))
+
+        create_new_task(
+            project_id=project.id,
+            title=title,
+            description=description,
+            status=status,
+            priority=priority,
+            due_date_str=due_date_str,
+            estimated_hours=estimated_hours,
+            assignee_id=assignee_id
+        )
+
+        flash(f'Задача "{title}" успешно добавлена!', 'success')
+        return redirect(url_for('projects.project_detail', project_id=project.id))
+
+    members = ProjectMember.query.filter_by(project_id=project.id).all()
+    return render_template('task_form.html', nav_items=NAV_ITEMS, active='projects', project=project, members=members)

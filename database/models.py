@@ -30,12 +30,10 @@ class Project(db.Model):
     owner_id = db.Column(db.Integer, db.ForeignKey('Users.id'), nullable=True)
     access_code = db.Column(db.String(10), nullable=True)
 
-    # ВОТ ЭТОГО ПОЛЯ НЕ ХВАТАЛО!
     deadline = db.Column(db.Date, nullable=True)
 
-    tasks = db.relationship('Task', backref='project', lazy=True)
-    members = db.relationship('ProjectMember', backref='project', lazy=True)
-
+    tasks = db.relationship('Task', backref='project', lazy=True, cascade="all, delete-orphan")
+    members = db.relationship('ProjectMember', backref='project', lazy=True, cascade="all, delete-orphan")
 
 class TaskAssignee(db.Model):
     __tablename__ = 'TaskAssignees'
@@ -57,5 +55,8 @@ class Task(db.Model):
     due_date = db.Column(db.Date, nullable=True)
     completed_date = db.Column(db.Date, nullable=True)
     priority = db.Column(db.SmallInteger, default=2)
+
+    assignee_id = db.Column(db.Integer, db.ForeignKey('Users.id'), nullable=True)
+    assignee = db.relationship('User', foreign_keys=[assignee_id], backref='assigned_tasks')
 
     assignees = db.relationship('TaskAssignee', backref='task', lazy=True)

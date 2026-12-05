@@ -1,37 +1,60 @@
 {% extends "base.html" %}
+
 {% block title %}Проекты{% endblock %}
 
 {% block content %}
-<div class="hero" style="margin-bottom: 20px;">
+
+  <div class="hero">
     <div>
-        <h1>Мои проекты</h1>
-        <p class="muted">Все проекты, в которых вы участвуете</p>
+      <h1>Мои проекты</h1>
+      <p class="muted">Все проекты, в которых вы участвуете</p>
     </div>
     <div class="actions">
-        <a class="btn btn-primary" href="{{ url_for('projects.create_project') }}">+ Создать проект</a>
+      <a class="btn btn-primary" href="{{ url_for('projects.create_project') }}">+ Создать проект</a>
     </div>
-</div>
+  </div>
 
-<section class="card">
+  <section class="card">
     <div class="card-head">
-        <h2>Список проектов</h2>
+      <h2>Список проектов</h2>
     </div>
     <div class="card-body">
-        {% if projects %}
-            <ul class="progress-list">
-                {% for p in projects %}
-                <li>
-                    <span class="tag {{ p.color }}">{{ p.name }}</span>
-                    <progress value="{{ p.done }}" max="{{ p.total }}"></progress>
-                    <span class="muted" style="width: 100px; text-align: right;">{{ p.done }} из {{ p.total }}</span>
-                    <span class="muted" style="width: 80px; text-align: right;">({{ p.role }})</span>
-                    <a href="{{ url_for('projects.project_detail', project_id=p.id) }}" class="btn" style="margin-left: 10px; padding: 2px 8px;">Открыть</a>
-                </li>
-                {% endfor %}
-            </ul>
-        {% else %}
-            <p class="muted" style="padding: 20px 0;">У вас пока нет проектов. Создайте первый!</p>
-        {% endif %}
+      {% if projects %}
+        <ul class="project-list">
+          {% for p in projects %}
+            <li>
+              <span class="tag {{ p.color }}">{{ p.name }}</span>
+              <progress value="{{ p.done }}" max="{{ p.total }}"></progress>
+              <span class="count">{{ p.done }} из {{ p.total }}</span>
+              <span class="role muted">({{ p.role }})</span>
+              <a href="{{ url_for('projects.project_detail', project_id=p.id) }}" class="btn btn-small">Открыть</a>
+              {% if p.role == 'владелец' %}
+                <button type="button" class="btn btn-small" onclick="confirmDelete({{ p.id }}, '{{ p.name }}')">Удалить</button>
+               {% else %}
+                <span></span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty-state">
+          <p>У вас пока нет проектов. Создайте первый!</p>
+        </div>
+      {% endif %}
     </div>
-</section>
+  </section>
+
+  <form id="deleteForm" method="POST" action="">
+  </form>
+
+  <script>
+  function confirmDelete(projectId, projectName) {
+      if (confirm('Вы уверены, что хотите удалить проект "' + projectName + '"?\nВсе задачи и участники будут удалены.')) {
+          var form = document.getElementById('deleteForm');
+          form.action = '/projects/' + projectId + '/delete';
+          form.submit();
+      }
+  }
+  </script>
+
 {% endblock %}

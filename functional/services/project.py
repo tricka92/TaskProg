@@ -39,3 +39,11 @@ def create_new_project(name, description, color, owner_id, due_date=None):
     db.session.commit()
 
     return new_project
+
+def delete_project_by_id(project_id):
+    project = Project.query.get(project_id)
+    if project:
+        db.session.delete(project)
+        db.session.commit()
+        return True
+    return False

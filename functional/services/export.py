@@ -2,7 +2,6 @@ import json
 from database.models import Task
 
 def export_all_tasks_to_json():
-    """Выгружает все задачи в JSON файл и возвращает имя файла."""
     tasks = Task.query.all()
     data = [{'id': t.id, 'title': t.title, 'status': t.status, 'project_id': t.project_id} for t in tasks]
     filename = "tasks_backup.json"

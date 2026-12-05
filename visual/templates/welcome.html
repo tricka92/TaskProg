@@ -1,58 +1,49 @@
 {% extends "base.html" %}
+
 {% block title %}Добро пожаловать{% endblock %}
 
 {% block content %}
-<style>
-    .landing-hero { text-align: center; padding: 60px 20px; background: linear-gradient(135deg, #f4f6fb 0%, #e6edfb 100%); border-radius: var(--radius); margin-bottom: 40px; }
-    .landing-hero h1 { font-size: 2.5rem; margin-bottom: 15px; color: #1f2937; }
-    .landing-hero p { font-size: 1.1rem; color: #6b7280; max-width: 600px; margin: 0 auto 30px; }
-    .landing-hero .actions { justify-content: center; margin-bottom: 10px; }
-    .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-bottom: 40px; }
-    .feature-card { background: #fff; padding: 20px; border-radius: var(--radius); border: 1px solid var(--line); }
-    .feature-card h3 { margin-bottom: 10px; color: var(--accent); }
-    .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 40px; }
-    .step { text-align: center; padding: 20px; background: #fff; border-radius: var(--radius); border: 1px solid var(--line); }
-    .step-num { display: inline-block; width: 30px; height: 30px; line-height: 30px; background: var(--accent); color: #fff; border-radius: 50%; font-weight: bold; margin-bottom: 10px; }
-    .cta-block { text-align: center; padding: 40px; background: var(--accent-soft); border-radius: var(--radius); margin-bottom: 40px; }
-</style>
 
-<div class="landing-hero">
+  <section class="landing-hero">
     <h1>Планируйте проекты и задачи в одном месте</h1>
     <p>TaskProg помогает вести проекты, ставить задачи, назначать исполнителей и автоматически получать отчёты. Для учёбы, работы и дома: для любых совместных дел.</p>
-    <div class="actions" style="display: flex; gap: 10px;">
-        <a href="{{ url_for('auth.register') }}" class="btn btn-primary" style="padding: 10px 20px; font-size: 1.1rem;">Создать аккаунт</a>
-        <a href="{{ url_for('auth.login') }}" class="btn" style="padding: 10px 20px; font-size: 1.1rem;">Войти</a>
+    <div class="actions">
+      <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-large">Создать аккаунт</a>
+      <a href="{{ url_for('auth.login') }}" class="btn btn-large">Войти</a>
     </div>
     <p class="hint">Регистрация занимает меньше минуты</p>
-</div>
+  </section>
 
-<h2 style="text-align: center; margin-bottom: 20px;">Что умеет TaskProg</h2>
-<div class="feature-grid">
+  <h2 class="section-title">Что умеет TaskProg</h2>
+  <div class="feature-grid">
     <div class="feature-card"><h3>Проекты</h3><p>Создавайте проекты под любые цели: от курсовой работы до ремонта квартиры.</p></div>
     <div class="feature-card"><h3>Задачи</h3><p>Разбивайте проект на задачи со сроками, приоритетами и статусами.</p></div>
     <div class="feature-card"><h3>Команда</h3><p>Приглашайте людей по коду доступа. Участники видят проект.</p></div>
     <div class="feature-card"><h3>Исполнители</h3><p>Назначайте на задачу одного или нескольких участников.</p></div>
     <div class="feature-card"><h3>Отчёты</h3><p>Получайте готовый отчёт по проекту в формате Word или Excel.</p></div>
     <div class="feature-card"><h3>Сроки под контролем</h3><p>На главной всегда видно, что нужно сделать сегодня.</p></div>
-</div>
+  </div>
 
-<h2 style="text-align: center; margin-bottom: 20px;">Как это работает</h2>
-<div class="steps">
+  <h2 class="section-title">Как это работает</h2>
+  <div class="steps">
     <div class="step"><div class="step-num">1</div><h4>Зарегистрируйтесь</h4><p>Придумайте никнейм и пароль.</p></div>
     <div class="step"><div class="step-num">2</div><h4>Создайте проект</h4><p>Назовите его, добавьте описание и срок.</p></div>
     <div class="step"><div class="step-num">3</div><h4>Добавьте задачи</h4><p>Поставьте задачи и назначьте исполнителей.</p></div>
     <div class="step"><div class="step-num">4</div><h4>Следите и отчитывайтесь</h4><p>Меняйте статусы и получайте отчёты.</p></div>
-</div>
+  </div>
 
-<div class="cta-block">
+  <div class="cta-block">
     <h2>Отчёт без ручной работы</h2>
-    <p style="max-width: 700px; margin: 10px auto;">Не собирайте отчёт вручную. TaskProg сам составит документ по проекту: название и описание, участники, список задач со сроками и исполнителями.</p>
-</div>
+    <p>Не собирайте отчёт вручную. TaskProg сам составит документ по проекту: название и описание, участники, список задач со сроками и исполнителями.</p>
+  </div>
 
-<div style="text-align: center; margin-bottom: 40px;">
+  <div class="cta-final">
     <h2>Начните с первого проекта</h2>
-    <p style="margin-bottom: 20px;">Создайте аккаунт и добавьте свой первый проект: это займёт пару минут.</p>
-    <a href="/register" class="btn btn-primary" style="padding: 10px 20px; font-size: 1.1rem;">Создать аккаунт</a>
-    <a href="/login" class="btn" style="padding: 10px 20px; font-size: 1.1rem;">Войти</a>
-</div>
+    <p>Создайте аккаунт и добавьте свой первый проект: это займёт пару минут.</p>
+    <div class="actions">
+      <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-large">Создать аккаунт</a>
+      <a href="{{ url_for('auth.login') }}" class="btn btn-large">Войти</a>
+    </div>
+  </div>
+
 {% endblock %}

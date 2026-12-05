@@ -3,7 +3,6 @@ from database.models import User, Project, ProjectMember, TaskAssignee
 
 
 def get_dashboard_data(user_id):
-    """Собирает всю статистику для главной страницы пользователя."""
     user = User.query.get(user_id)
 
     # Проекты пользователя

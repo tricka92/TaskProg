@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+
 {% block title %}Моя панель{% endblock %}
 
 {% block content %}
@@ -14,24 +15,22 @@
       {% if has_projects %}
         <a class="btn btn-primary" href="#">+ Задача</a>
       {% else %}
-        <a class="btn" href="#" style="opacity: 0.5; cursor: not-allowed;" title="Сначала создайте проект">+ Задача</a>
+        <a class="btn btn-disabled" href="#" title="Сначала создайте проект" aria-disabled="true">+ Задача</a>
       {% endif %}
       <a class="btn" href="{{ url_for('reports_page') }}">Отчёт</a>
     </div>
   </section>
 
-
   {% if not has_projects %}
-  <div style="background: var(--accent-soft); border: 1px solid var(--accent); padding: 20px; border-radius: var(--radius); margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center;">
+    <div class="welcome-banner">
       <div>
-          <h3 style="margin: 0 0 5px; color: var(--accent);">Добро пожаловать в TaskProg!</h3>
-          <p style="margin: 0;">Начните с создания первого проекта.</p>
+        <h3>Добро пожаловать в TaskProg!</h3>
+        <p>Начните с создания первого проекта.</p>
       </div>
-      <a href="{{ url_for('projects.create_project') }}" class="btn btn-primary" style="padding: 8px 16px;">Создать проект</a>
-  </div>
+      <a href="{{ url_for('projects.create_project') }}" class="btn btn-primary">Создать проект</a>
+    </div>
   {% endif %}
 
-  <!-- Сводка -->
   <section class="stats">
     <div class="card stat cat-1">
       <span class="stat-value">{{ stats.total }}</span>
@@ -52,7 +51,6 @@
   </section>
 
   <div class="layout">
-    <!-- Левая колонка -->
     <div class="column">
       <section class="card">
         <div class="card-head">
@@ -61,17 +59,17 @@
         <div class="card-body">
           <ul class="task-list">
             {% if tasks_today %}
-                {% for task in tasks_today %}
+              {% for task in tasks_today %}
                 <li>
                   <input type="checkbox" id="t{{ task.id }}" disabled>
                   <label for="t{{ task.id }}"><span class="tag cat-1">{{ task.project.name }}</span> {{ task.title }}</label>
                   <span class="muted">{{ task.due_date }}</span>
                 </li>
-                {% endfor %}
+              {% endfor %}
             {% else %}
-                <li class="muted" style="padding: 10px 0; display: block;">
-                    {% if has_projects %}На сегодня задач нет.{% else %}Сначала создайте проект, потом добавьте в него задачи.{% endif %}
-                </li>
+              <li class="empty">
+                {% if has_projects %}На сегодня задач нет.{% else %}Сначала создайте проект, потом добавьте в него задачи.{% endif %}
+              </li>
             {% endif %}
           </ul>
         </div>
@@ -85,24 +83,23 @@
         <div class="card-body">
           <ul class="progress-list">
             {% if projects %}
-                {% for p in projects %}
+              {% for p in projects %}
                 <li>
                   <span class="tag {{ p.color }}">{{ p.name }}</span>
                   <progress value="{{ p.done }}" max="{{ p.total }}"></progress>
                   <span class="muted">{{ p.done }} из {{ p.total }} ({{ p.role }})</span>
                 </li>
-                {% endfor %}
+              {% endfor %}
             {% else %}
-                <li class="muted" style="display: block; padding: 10px 0;">
-                    У вас пока нет проектов. <a href="#">Создать проект</a> или <a href="#">Присоединиться к проекту</a>.
-                </li>
+              <li class="empty">
+                У вас пока нет проектов. <a href="{{ url_for('projects.create_project') }}">Создать проект</a> или <a href="#">Присоединиться к проекту</a>.
+              </li>
             {% endif %}
           </ul>
         </div>
       </section>
     </div>
 
-    <!-- Правая колонка -->
     <div class="column">
       <section class="card">
         <div class="card-head">
@@ -111,11 +108,11 @@
         <div class="card-body">
           <ul class="deadline-list">
             {% if upcoming_tasks %}
-                {% for task in upcoming_tasks %}
+              {% for task in upcoming_tasks %}
                 <li><strong>{{ task.due_date }}</strong> {{ task.title }}</li>
-                {% endfor %}
+              {% endfor %}
             {% else %}
-                <li class="muted" style="display: block; padding: 10px 0;">Ближайших задач нет.</li>
+              <li class="empty">Ближайших задач нет.</li>
             {% endif %}
           </ul>
         </div>
@@ -127,17 +124,17 @@
         </div>
         <div class="card-body">
           {% if upcoming_tasks or tasks_today %}
-          <div class="bars" aria-label="Часы по дням недели, лимит 5 часов">
-            <div class="bar"><span style="--h: 70%"></span><small>Пн</small></div>
-            <div class="bar"><span style="--h: 70%"></span><small>Вт</small></div>
-            <div class="bar"><span style="--h: 70%"></span><small>Ср</small></div>
-            <div class="bar"><span style="--h: 70%"></span><small>Чт</small></div>
-            <div class="bar"><span style="--h: 0%"></span><small>Пт</small></div>
-            <div class="bar"><span style="--h: 0%"></span><small>Сб</small></div>
-            <div class="bar bar-over"><span style="--h: 100%"></span><small>Вс</small></div>
-          </div>
+            <div class="bars" aria-label="Часы по дням недели, лимит 5 часов">
+              <div class="bar"><span style="--h: 70%"></span><small>Пн</small></div>
+              <div class="bar"><span style="--h: 70%"></span><small>Вт</small></div>
+              <div class="bar"><span style="--h: 70%"></span><small>Ср</small></div>
+              <div class="bar"><span style="--h: 70%"></span><small>Чт</small></div>
+              <div class="bar"><span style="--h: 0%"></span><small>Пт</small></div>
+              <div class="bar"><span style="--h: 0%"></span><small>Сб</small></div>
+              <div class="bar bar-over"><span style="--h: 100%"></span><small>Вс</small></div>
+            </div>
           {% else %}
-          <p class="muted">На этой неделе нет задач со сроками.</p>
+            <p class="muted">На этой неделе нет задач со сроками.</p>
           {% endif %}
         </div>
       </section>
@@ -149,12 +146,12 @@
         </div>
         <div class="card-body">
           {% if has_projects %}
-          <ul class="link-list">
-            <li><a href="{{ url_for('reports_page') }}">Отчёт по проекту</a></li>
-            <li><a href="{{ url_for('reports_page') }}">Отчёт по просроченным</a></li>
-          </ul>
+            <ul class="link-list">
+              <li><a href="{{ url_for('reports_page') }}">Отчёт по проекту</a></li>
+              <li><a href="{{ url_for('reports_page') }}">Отчёт по просроченным</a></li>
+            </ul>
           {% else %}
-          <p class="muted">Отчёты появятся, когда в ваших проектах будут задачи.</p>
+            <p class="muted">Отчёты появятся, когда в ваших проектах будут задачи.</p>
           {% endif %}
         </div>
       </section>
