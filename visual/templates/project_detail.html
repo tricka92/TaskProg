@@ -47,7 +47,6 @@
   <section class="card section">
     <div class="card-head">
       <h2>Задачи проекта</h2>
-      <!-- ИСПРАВЛЕНА ВОТ ЭТА СТРОКА -->
       <a href="{{ url_for('projects.create_task', project_id=project.id) }}" class="btn btn-primary btn-small">+ Добавить задачу</a>
     </div>
     <div class="card-body">
@@ -60,6 +59,9 @@
             <li class="task-row{% if t.status == 'Готово' %} task-done{% endif %}">
               <input type="checkbox" disabled {{ is_checked }}>
               <label>{{ t.title }}</label>
+              <span class="muted" style="font-size: 13px;">
+                {% for a in t.assignees %}{{ a.user.display_name }}{% if not loop.last %}, {% endif %}{% endfor %}
+              </span>
               <span class="priority{% if prio %} prio-{{ t.priority }}{% endif %}">{{ prio or '' }}</span>
               <span class="status {{ status_class }}">{{ t.status }}</span>
               <span class="muted">{{ t.due_date or '' }}</span>

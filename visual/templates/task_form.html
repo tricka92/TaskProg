@@ -46,15 +46,14 @@
     </div>
 
     <div class="form-group">
-      <label for="assignee_id">Назначить исполнителя</label>
-      <select class="input" id="assignee_id" name="assignee_id">
-        {% for m in members %}
-          {% set is_selected = 'selected' if m.role == 'владелец' else '' %}
-          <option value="{{ m.user.id }}" {{ is_selected }}>
-            {{ m.user.display_name }} ({{ m.role }})
-          </option>
-        {% endfor %}
-      </select>
+      <label>Исполнители</label>
+      {% for m in members %}
+        {% set is_checked = 'checked' if m.role == 'владелец' else '' %}
+        <label style="display: flex; gap: 8px; font-weight: 400; margin-bottom: 8px;">
+          <input type="checkbox" name="assignee_ids" value="{{ m.user.id }}" {{ is_checked }}>
+          {{ m.user.display_name }} ({{ m.role }})
+        </label>
+      {% endfor %}
     </div>
 
     <button type="submit" class="btn btn-primary btn-block">Создать задачу</button>

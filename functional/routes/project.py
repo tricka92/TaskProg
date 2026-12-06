@@ -2,7 +2,7 @@ from datetime import datetime
 from flask import Blueprint, render_template, request, redirect, url_for, session, flash, abort
 from database.db_config import db
 from functional.validators.project_validator import validate_project_data
-from functional.validators.task_validator import validate_task_data # <--- Импортируем валидатор задач
+from functional.validators.task_validator import validate_task_data
 from functional.services.project import create_new_project, delete_project_by_id
 from functional.services.task import create_new_task
 from functional.helpers import login_required, NAV_ITEMS
@@ -172,7 +172,7 @@ def create_task(project_id):
         priority = request.form.get('priority', 2)
         due_date_str = request.form.get('due_date')
         estimated_hours = request.form.get('estimated_hours')
-        assignee_id = request.form.get('assignee_id')
+        assignee_ids = request.form.getlist('assignee_ids')   # ИЗМЕНЕНО: список чекбоксов
 
         errors = validate_task_data(title, description)
         if errors:
@@ -187,7 +187,7 @@ def create_task(project_id):
             priority=priority,
             due_date_str=due_date_str,
             estimated_hours=estimated_hours,
-            assignee_id=assignee_id
+            assignee_ids=assignee_ids                          # ИЗМЕНЕНО
         )
 
         flash(f'Задача "{title}" успешно добавлена!', 'success')
