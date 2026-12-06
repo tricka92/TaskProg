@@ -4,7 +4,7 @@ from database.db_config import db
 from functional.validators.project_validator import validate_project_data
 from functional.validators.task_validator import validate_task_data
 from functional.services.project import create_new_project, delete_project_by_id
-from functional.services.task import create_new_task
+from functional.services.task import (create_new_task, update_task, delete_task, set_task_status, STATUSES)
 from functional.helpers import login_required, NAV_ITEMS
 from database.models import Project, ProjectMember, Task, User
 
@@ -195,3 +195,79 @@ def create_task(project_id):
 
     members = ProjectMember.query.filter_by(project_id=project.id).all()
     return render_template('task_form.html', nav_items=NAV_ITEMS, active='projects', project=project, members=members)
+
+@projects_bp.route('/tasks/<int:task_id>/edit', methods=['GET', 'POST'])
+@login_required
+def edit_task(task_id):
+    task = Task.query.get_or_404(task_id)
+    project = task.project
+
+    if project.owner_id != session.get('user_id'):
+        flash('Только владелец проекта может редактировать задачи.', 'error')
+        return redirect(url_for('projects.project_detail', project_id=project.id))
+
+    if request.method == 'POST':
+        title = request.form['title']
+        description = request.form.get('description', '')
+        errors = validate_task_data(title, description)
+        if errors:
+            flash(list(errors.values())[0], 'error')
+            return redirect(url_for('projects.edit_task', task_id=task.id))
+
+        update_task(
+            task,
+            title=title.strip(),
+            description=description.strip(),
+            status=request.form.get('status', task.status),
+            priority=request.form.get('priority', 2),
+            due_date_str=request.form.get('due_date'),
+            estimated_hours=request.form.get('estimated_hours'),
+            assignee_ids=request.form.getlist('assignee_ids')
+        )
+        flash('Задача обновлена.', 'success')
+        return redirect(url_for('projects.project_detail', project_id=project.id))
+
+    members = ProjectMember.query.filter_by(project_id=project.id).all()
+    assigned_ids = {a.user_id for a in task.assignees}
+    return render_template('task_form.html', nav_items=NAV_ITEMS, active='projects',
+                           project=project, members=members,
+                           task=task, assigned_ids=assigned_ids)
+
+
+@projects_bp.route('/tasks/<int:task_id>/delete', methods=['POST'])
+@login_required
+def delete_task_route(task_id):
+    task = Task.query.get_or_404(task_id)
+    project_id = task.project_id
+
+    if task.project.owner_id != session.get('user_id'):
+        flash('Только владелец проекта может удалять задачи.', 'error')
+        return redirect(url_for('projects.project_detail', project_id=project_id))
+
+    title = task.title
+    delete_task(task)
+    flash(f'Задача "{title}" удалена.', 'success')
+    return redirect(url_for('projects.project_detail', project_id=project_id))
+
+
+@projects_bp.route('/tasks/<int:task_id>/status', methods=['POST'])
+@login_required
+def change_task_status(task_id):
+    task = Task.query.get_or_404(task_id)
+    user_id = session.get('user_id')
+
+    is_owner = task.project.owner_id == user_id
+    is_assignee = any(a.user_id == user_id for a in task.assignees)
+    if not (is_owner or is_assignee):
+        flash('Менять статус может владелец или исполнитель задачи.', 'error')
+        return redirect(url_for('projects.project_detail', project_id=task.project_id))
+
+    new_status = request.form.get('status')
+    if not set_task_status(task, new_status):
+        flash('Недопустимый статус.', 'error')
+
+    # next нужен, чтобы позже вернуться на «Мои задачи», а не в проект
+    next_url = request.form.get('next', '')
+    if next_url.startswith('/') and not next_url.startswith('//'):
+        return redirect(next_url)
+    return redirect(url_for('projects.project_detail', project_id=task.project_id))
