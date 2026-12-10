@@ -1,10 +1,11 @@
-from flask import Flask, render_template, session, redirect, url_for
+from flask import Flask, render_template, session, redirect, url_for, request
 from database.db_config import db, get_db_uri, check_db_connection
 from functools import wraps
 import json
 
 # Импортируем хелперы
 from functional.helpers import NAV_ITEMS, login_required
+from functional.utils.dates import format_date
 
 from functional.routes.auth import auth_bp
 from functional.routes.project import projects_bp
@@ -18,6 +19,7 @@ app.secret_key = 'super_secret_key_for_taskprog_2026'
 app.config['SQLALCHEMY_DATABASE_URI'] = get_db_uri()
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db.init_app(app)
+app.add_template_filter(format_date, 'dmy')
 
 app.register_blueprint(auth_bp)
 app.register_blueprint(projects_bp)
@@ -31,7 +33,8 @@ def index():
 @app.route('/dashboard')
 @login_required
 def dashboard():
-    data = get_dashboard_data(session.get('user_id'))
+    day_offset = request.args.get('d', 0, type=int)
+    data = get_dashboard_data(session.get('user_id'), day_offset)
     return render_template('dashboard.html', nav_items=NAV_ITEMS, active='dashboard', **data)
 
 @app.route('/my-tasks')

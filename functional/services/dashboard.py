@@ -1,65 +1,58 @@
 from datetime import date, datetime, timedelta
-from database.models import User, Project, ProjectMember, TaskAssignee
+from database.db_config import db
+from database.models import User
+from functional.settings import MAX_HOURS_PER_DAY, MAX_TASKS_PER_DAY, VISIBLE_DAYS
+from functional.services.planner import build_plan
+from functional.services.project import build_project_summaries
+from functional.services.task import get_user_tasks
+from functional.utils.dates import format_day_title, get_greeting
+
+UPCOMING_LIMIT = 5   # сколько ближайших сроков показывать
 
 
-def get_dashboard_data(user_id):
-    user = User.query.get(user_id)
-
-    # Проекты пользователя
-    owned = Project.query.filter_by(owner_id=user_id).all()
-    member_of = [m.project for m in ProjectMember.query.filter_by(user_id=user_id).all()]
-    all_projects = list(set(owned + member_of))
-
-    # Задачи пользователя
-    my_tasks = [ta.task for ta in TaskAssignee.query.filter_by(user_id=user_id).all()]
-
-    # Расчеты
+def get_dashboard_data(user_id, day_offset=0):
+    user = db.session.get(User, user_id)
     today = date.today()
+
+    # Какой день показываем: 0 = сегодня, 1 = завтра, ... (с ограничением)
+    day_offset = max(0, min(day_offset, VISIBLE_DAYS - 1))
+    target_day = today + timedelta(days=day_offset)
+
+    my_tasks = get_user_tasks(user_id)
+    active = [t for t in my_tasks if t.status != 'Готово']
+
+    plan = build_plan(active, today)
+    day_items = plan.get(target_day, [])
+
     stats = {
         'total': len(my_tasks),
-        'done': sum(1 for t in my_tasks if t.status == 'Готово'),
-        'overdue': sum(1 for t in my_tasks if t.status != 'Готово' and t.due_date and t.due_date < today),
-        'today': sum(1 for t in my_tasks if t.status != 'Готово' and t.due_date == today)
+        'done': len(my_tasks) - len(active),
+        'overdue': sum(1 for t in active if t.due_date and t.due_date < today),
+        'today': len(plan.get(today, [])),
     }
 
-    # Сегодня делаю
-    tasks_today_list = [t for t in my_tasks if t.status != 'Готово' and t.due_date and t.due_date <= today]
+    upcoming = sorted((t for t in active if t.due_date and t.due_date >= today),
+                      key=lambda t: t.due_date)[:UPCOMING_LIMIT]
 
-    # Мои проекты
-    projects_data = []
-    for p in all_projects:
-        p_tasks = p.tasks
-        p_done = sum(1 for t in p_tasks if t.status == 'Готово')
-        role = "владелец" if p.owner_id == user_id else "участник"
-        projects_data.append({
-            'name': p.name,
-            'color': p.color_class or 'cat-1',
-            'done': p_done,
-            'total': len(p_tasks),
-            'role': role
-        })
-
-    # Ближайшие задачи
-    next_week = today + timedelta(days=7)
-    upcoming_tasks = [t for t in my_tasks if t.status != 'Готово' and t.due_date and today <= t.due_date <= next_week]
-    upcoming_tasks.sort(key=lambda x: x.due_date)
-
-    # Приветствие
-    current_hour = datetime.now().hour
-    if current_hour < 12:
-        greeting = "Доброе утро"
-    elif current_hour < 18:
-        greeting = "Добрый день"
-    else:
-        greeting = "Добрый вечер"
+    projects = build_project_summaries(user_id)
 
     return {
-        'user_name': user.display_name if user.display_name else user.username,
-        'greeting': greeting,
-        'today_str': today.strftime("%d.%m.%Y"),
+        'user_name': user.display_name or user.username,
+        'greeting': get_greeting(datetime.now().hour),
+        'today_str': today,
         'stats': stats,
-        'projects': projects_data,
-        'tasks_today': tasks_today_list,
-        'upcoming_tasks': upcoming_tasks,
-        'has_projects': len(all_projects) > 0
+        'projects': projects,
+        'has_projects': len(projects) > 0,
+        'has_active_tasks': len(active) > 0,
+        'upcoming_tasks': upcoming,
+        # --- план на выбранный день ---
+        'day_items': day_items,
+        'day_title': format_day_title(target_day, today),
+        'day_date': target_day,
+        'day_offset': day_offset,
+        'prev_offset': day_offset - 1 if day_offset > 0 else None,
+        'next_offset': day_offset + 1 if day_offset < VISIBLE_DAYS - 1 else None,
+        'day_hours': round(sum(i.hours for i in day_items), 1),
+        'max_hours': MAX_HOURS_PER_DAY,
+        'max_tasks': MAX_TASKS_PER_DAY,
     }

@@ -1,7 +1,7 @@
-import re
 from datetime import datetime, date
 from database.db_config import db
 from database.models import Task, TaskAssignee, ProjectMember
+from functional.utils.text_utils import normalize_spaces
 
 # Единый список статусов. Роуты и шаблоны берут его отсюда.
 STATUSES = ('Новая', 'В работе', 'На проверке', 'Готово')
@@ -38,12 +38,20 @@ def _apply_status(task, status):
     task.status = status
 
 
+def get_user_tasks(user_id):
+    """Все задачи, где пользователь назначен исполнителем (одним запросом)."""
+    return (Task.query
+            .join(TaskAssignee, TaskAssignee.task_id == Task.id)
+            .filter(TaskAssignee.user_id == user_id)
+            .all())
+
+
 def create_new_task(project_id, title, description, status, priority,
                     due_date_str, estimated_hours, assignee_ids=None):
     task = Task(
         project_id=project_id,
-        title=title,
-        description=description,
+        title=normalize_spaces(title),
+        description=normalize_spaces(description),
         status='Новая',
         priority=int(priority),
         due_date=_parse_date(due_date_str),
@@ -63,8 +71,8 @@ def create_new_task(project_id, title, description, status, priority,
 def update_task(task, title, description, status, priority,
                 due_date_str, estimated_hours, assignee_ids=None):
     """Обновляет поля задачи и синхронизирует список исполнителей."""
-    task.title = title
-    task.description = description
+    task.title = normalize_spaces(title)
+    task.description = normalize_spaces(description)
     task.priority = int(priority)
     task.due_date = _parse_date(due_date_str)
     task.estimated_hours = _parse_hours(estimated_hours)
@@ -95,12 +103,3 @@ def set_task_status(task, status):
 def delete_task(task):
     db.session.delete(task)     # исполнители удалятся каскадом (см. models.py)
     db.session.commit()
-
-
-def clean_text(text: str) -> str:
-    """Удаляет лишние пробелы и спецсимволы из текста."""
-    if not text:
-        return ""
-    text = re.sub(r'[^\w\s\.\-\!]', '', text)
-    text = re.sub(r'\s+', ' ', text).strip()
-    return text

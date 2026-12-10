@@ -7,16 +7,11 @@
   <section class="hero">
     <div>
       <h1>{{ greeting }}, {{ user_name }}!</h1>
-      <p class="muted">Сегодня {{ today_str }}</p>
+      <p class="muted">Сегодня {{ today_str|dmy }}</p>
     </div>
     <div class="actions">
       <a class="btn btn-primary" href="{{ url_for('projects.create_project') }}">+ Проект</a>
       <a class="btn" href="#">Присоединиться</a>
-      {% if has_projects %}
-        <a class="btn btn-primary" href="#">+ Задача</a>
-      {% else %}
-        <a class="btn btn-disabled" href="#" title="Сначала создайте проект" aria-disabled="true">+ Задача</a>
-      {% endif %}
       <a class="btn" href="{{ url_for('reports_page') }}">Отчёт</a>
     </div>
   </section>
@@ -46,29 +41,60 @@
     </div>
     <div class="card stat cat-4">
       <span class="stat-value">{{ stats.today }}</span>
-      <span class="stat-label">на сегодня</span>
+      <span class="stat-label">в плане на сегодня</span>
     </div>
   </section>
 
   <div class="layout">
     <div class="column">
+
       <section class="card">
         <div class="card-head">
-          <h2>Сегодня делаю</h2>
+          <h2>План: {{ day_title }}</h2>
+          <div class="day-nav">
+            {% if prev_offset is not none %}
+              <a class="btn btn-small" href="{{ url_for('dashboard', d=prev_offset) }}" title="Предыдущий день">←</a>
+            {% else %}
+              <span class="btn btn-small btn-disabled">←</span>
+            {% endif %}
+            {% if day_offset != 0 %}
+              <a class="btn btn-small" href="{{ url_for('dashboard') }}">Сегодня</a>
+            {% endif %}
+            {% if next_offset is not none %}
+              <a class="btn btn-small" href="{{ url_for('dashboard', d=next_offset) }}" title="Следующий день">→</a>
+            {% else %}
+              <span class="btn btn-small btn-disabled">→</span>
+            {% endif %}
+          </div>
         </div>
         <div class="card-body">
+          <p class="muted">{{ day_date|dmy }} · задач {{ day_items|length }} из {{ max_tasks }} · {{ day_hours }} из {{ max_hours|int }} ч</p>
           <ul class="task-list">
-            {% if tasks_today %}
-              {% for task in tasks_today %}
+            {% if day_items %}
+              {% for item in day_items %}
+                {% set t = item.task %}
                 <li>
-                  <input type="checkbox" id="t{{ task.id }}" disabled>
-                  <label for="t{{ task.id }}"><span class="tag cat-1">{{ task.project.name }}</span> {{ task.title }}</label>
-                  <span class="muted">{{ task.due_date }}</span>
+                  <form method="POST" action="{{ url_for('projects.change_task_status', task_id=t.id) }}">
+                    <input type="hidden" name="status" value="Готово">
+                    <input type="hidden" name="next" value="{{ url_for('dashboard', d=day_offset) }}">
+                    <input type="checkbox" title="Отметить выполненной" onchange="this.form.submit()">
+                  </form>
+                  <label>
+                    <span class="tag {{ t.project.color_class or 'cat-1' }}">{{ t.project.name }}</span>
+                    {{ t.title }}
+                  </label>
+                  <span class="task-meta muted">
+                    {% if item.is_part %}<span class="status status-new">часть</span>{% endif %}
+                    {% if item.is_late %}<span class="badge badge-danger">позже срока</span>{% endif %}
+                    {{ item.hours }} ч{% if t.due_date %} · до {{ t.due_date|dmy }}{% endif %}
+                  </span>
                 </li>
               {% endfor %}
             {% else %}
               <li class="empty">
-                {% if has_projects %}На сегодня задач нет.{% else %}Сначала создайте проект, потом добавьте в него задачи.{% endif %}
+                {% if not has_projects %}Сначала создайте проект, потом добавьте в него задачи.
+                {% elif not has_active_tasks %}Активных задач нет.
+                {% else %}На этот день ничего не запланировано.{% endif %}
               </li>
             {% endif %}
           </ul>
@@ -103,39 +129,18 @@
     <div class="column">
       <section class="card">
         <div class="card-head">
-          <h2>Ближайшие задачи</h2>
+          <h2>Ближайшие сроки сдачи</h2>
         </div>
         <div class="card-body">
           <ul class="deadline-list">
             {% if upcoming_tasks %}
               {% for task in upcoming_tasks %}
-                <li><strong>{{ task.due_date }}</strong> {{ task.title }}</li>
+                <li><strong>{{ task.due_date|dmy }}</strong> {{ task.title }}</li>
               {% endfor %}
             {% else %}
-              <li class="empty">Ближайших задач нет.</li>
+              <li class="empty">Ближайших сроков нет.</li>
             {% endif %}
           </ul>
-        </div>
-      </section>
-
-      <section class="card">
-        <div class="card-head">
-          <h2>Нагрузка на неделю</h2>
-        </div>
-        <div class="card-body">
-          {% if upcoming_tasks or tasks_today %}
-            <div class="bars" aria-label="Часы по дням недели, лимит 5 часов">
-              <div class="bar"><span style="--h: 70%"></span><small>Пн</small></div>
-              <div class="bar"><span style="--h: 70%"></span><small>Вт</small></div>
-              <div class="bar"><span style="--h: 70%"></span><small>Ср</small></div>
-              <div class="bar"><span style="--h: 70%"></span><small>Чт</small></div>
-              <div class="bar"><span style="--h: 0%"></span><small>Пт</small></div>
-              <div class="bar"><span style="--h: 0%"></span><small>Сб</small></div>
-              <div class="bar bar-over"><span style="--h: 100%"></span><small>Вс</small></div>
-            </div>
-          {% else %}
-            <p class="muted">На этой неделе нет задач со сроками.</p>
-          {% endif %}
         </div>
       </section>
 
@@ -148,7 +153,7 @@
           {% if has_projects %}
             <ul class="link-list">
               <li><a href="{{ url_for('reports_page') }}">Отчёт по проекту</a></li>
-              <li><a href="{{ url_for('reports_page') }}">Отчёт по просроченным</a></li>
+              <li><a href="{{ url_for('reports_page') }}">Отчёт по моим задачам</a></li>
             </ul>
           {% else %}
             <p class="muted">Отчёты появятся, когда в ваших проектах будут задачи.</p>

@@ -3,7 +3,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, sessio
 from database.db_config import db
 from functional.validators.project_validator import validate_project_data
 from functional.validators.task_validator import validate_task_data
-from functional.services.project import create_new_project, delete_project_by_id
+from functional.services.project import create_new_project, delete_project_by_id, build_project_summaries
 from functional.services.task import (create_new_task, update_task, delete_task, set_task_status, STATUSES)
 from functional.helpers import login_required, NAV_ITEMS
 from database.models import Project, ProjectMember, Task, User
@@ -40,26 +40,9 @@ def create_project():
 @projects_bp.route('/projects')
 @login_required
 def list_projects():
-    user_id = session.get('user_id')
-    owned = Project.query.filter_by(owner_id=user_id).all()
-    member_of = [m.project for m in ProjectMember.query.filter_by(user_id=user_id).all()]
-    all_projects = list(set(owned + member_of))
-
-    projects_data = []
-    for p in all_projects:
-        p_tasks = p.tasks
-        p_done = sum(1 for t in p_tasks if t.status == 'Готово')
-        role = "владелец" if p.owner_id == user_id else "участник"
-        projects_data.append({
-            'id': p.id,
-            'name': p.name,
-            'color': p.color_class or 'cat-1',
-            'done': p_done,
-            'total': len(p_tasks),
-            'role': role
-        })
-
+    projects_data = build_project_summaries(session.get('user_id'))
     return render_template('projects_list.html', nav_items=NAV_ITEMS, active='projects', projects=projects_data)
+
 
 @projects_bp.route('/projects/<int:project_id>')
 @login_required
