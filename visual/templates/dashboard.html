@@ -9,11 +9,6 @@
       <h1>{{ greeting }}, {{ user_name }}!</h1>
       <p class="muted">Сегодня {{ today_str|dmy }}</p>
     </div>
-    <div class="actions">
-      <a class="btn btn-primary" href="{{ url_for('projects.create_project') }}">+ Проект</a>
-      <a class="btn" href="#">Присоединиться</a>
-      <a class="btn" href="{{ url_for('reports_page') }}">Отчёт</a>
-    </div>
   </section>
 
   {% if not has_projects %}
