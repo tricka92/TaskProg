@@ -3,7 +3,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, sessio
 from database.db_config import db
 from functional.validators.project_validator import validate_project_data
 from functional.validators.task_validator import validate_task_data
-from functional.services.project import create_new_project, delete_project_by_id, build_project_summaries
+from functional.services.project import create_new_project, delete_project_by_id, build_project_summaries, remove_project_member
 from functional.services.task import (create_new_task, update_task, delete_task, set_task_status, STATUSES)
 from functional.helpers import login_required, NAV_ITEMS
 from database.models import Project, ProjectMember, Task, User
@@ -16,7 +16,7 @@ def create_project():
     if request.method == 'POST':
         name = request.form['name']
         description = request.form.get('description', '')
-        color = request.form.get('color', 'cat-1')
+
         due_date_str = request.form.get('due_date')
 
         errors = validate_project_data(name, description, due_date_str)
@@ -27,7 +27,6 @@ def create_project():
         create_new_project(
             name=name,
             description=description,
-            color=color,
             owner_id=session.get('user_id'),
             due_date=due_date_str
         )
@@ -254,3 +253,10 @@ def change_task_status(task_id):
     if next_url.startswith('/') and not next_url.startswith('//'):
         return redirect(next_url)
     return redirect(url_for('projects.project_detail', project_id=task.project_id))
+
+@projects_bp.route('/<int:project_id>/members/<int:user_id>/remove', methods=['POST'])
+@login_required
+def remove_member_route(project_id, user_id):
+    ok, msg = remove_project_member(project_id, user_id, session.get('user_id'))
+    flash(msg, 'success' if ok else 'error')
+    return redirect(url_for('projects.project_detail', project_id=project_id))

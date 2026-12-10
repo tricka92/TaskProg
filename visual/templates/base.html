@@ -7,10 +7,8 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-
   <header class="topbar">
     <a class="brand" href="{{ url_for('index') }}">TaskProg</a>
-
     <nav class="nav" aria-label="Основное меню">
       {% if session.get('user_id') %}
         {% for item in nav_items %}
@@ -18,7 +16,6 @@
         {% endfor %}
       {% endif %}
     </nav>
-
     <div class="auth">
       {% if session.get('user_id') %}
         <span class="user-name">
@@ -31,28 +28,25 @@
         <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-small">Регистрация</a>
       {% endif %}
     </div>
-
     <div class="lang" aria-label="Язык интерфейса">
       <a href="#" class="active">RU</a>
       <a href="#">EN</a>
     </div>
   </header>
-
   <main class="container">
-    {% with messages = get_flashed_messages() %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
-        {% for message in messages %}
-          <div class="flash">{{ message }}</div>
-        {% endfor %}
+        <div class="flash-list">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category or 'info' }}">{{ message }}</div>
+          {% endfor %}
+        </div>
       {% endif %}
     {% endwith %}
-
     {% block content %}{% endblock %}
   </main>
-
   <footer class="footer">
     TaskProg · информационная система ведения задач и проектов · курсовой проект по КПО
   </footer>
-
 </body>
 </html>

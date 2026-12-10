@@ -6,9 +6,10 @@ import json
 # Импортируем хелперы
 from functional.helpers import NAV_ITEMS, login_required
 from functional.utils.dates import format_date
-
+from functional.services.task import get_assignee_tasks_grouped
 from functional.routes.auth import auth_bp
 from functional.routes.project import projects_bp
+
 from functional.services.dashboard import get_dashboard_data
 
 app = Flask(__name__,
@@ -40,7 +41,15 @@ def dashboard():
 @app.route('/my-tasks')
 @login_required
 def my_tasks_page():
-    return render_template('stub.html', nav_items=NAV_ITEMS, active='my-tasks', title='Мои задачи', description='Список всех задач, где вы исполнитель.')
+    active_tasks, done_tasks = get_assignee_tasks_grouped(session.get('user_id'))
+    return render_template(
+        'my_task.html',
+        nav_items=NAV_ITEMS,
+        active='my-tasks',
+        active_tasks=active_tasks,
+        done_tasks=done_tasks,
+    )
+
 @app.route('/reports')
 @login_required
 def reports_page():

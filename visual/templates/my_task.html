@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Мои задачи{% endblock %}
+
+{% block content %}
+<section class="card section">
+  <div class="card-head">
+    <h2>Мои задачи (где я исполнитель)</h2>
+  </div>
+  <div class="card-body">
+    {% if active_tasks %}
+      <ul class="task-list">
+        {% for t in active_tasks %}
+          <li class="task-row">
+            <form method="POST" action="{{ url_for('projects.change_task_status', task_id=t.id) }}" style="margin:0;">
+              <input type="hidden" name="status" value="Готово">
+              <input type="hidden" name="next" value="{{ url_for('my_tasks_page') }}">
+              <input type="checkbox" title="Отметить выполненной" onchange="this.form.submit()">
+            </form>
+
+            <label>
+              <a href="{{ url_for('projects.project_detail', project_id=t.project_id) }}">{{ t.title }}</a>
+              <span class="muted" style="font-size: 13px;">· {{ t.project.name }}</span>
+            </label>
+
+            <form method="POST" action="{{ url_for('projects.change_task_status', task_id=t.id) }}" style="margin:0;">
+              <input type="hidden" name="next" value="{{ url_for('my_tasks_page') }}">
+              <select class="input js-status-select"
+                      name="status"
+                      data-current="{{ t.status }}"
+                      style="width:auto; padding:4px 8px;"
+                      onchange="this.form.submit()">
+                <option value="Новая">Новая</option>
+                <option value="В работе">В работе</option>
+                <option value="На проверке">На проверке</option>
+                <option value="Готово">Готово</option>
+              </select>
+            </form>
+
+            <span class="muted">{{ t.due_date or '' }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">Активных задач, где вы назначены исполнителем, пока нет.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card section">
+  <div class="card-head">
+    <h2>Выполненные</h2>
+  </div>
+  <div class="card-body">
+    {% if done_tasks %}
+      <ul class="task-list">
+        {% for t in done_tasks %}
+          <li class="task-row task-done">
+            <label>
+              <a href="{{ url_for('projects.project_detail', project_id=t.project_id) }}">{{ t.title }}</a>
+              <span class="muted" style="font-size: 13px;">· {{ t.project.name }}</span>
+            </label>
+            <span class="muted">{{ t.completed_date or 'Готово' }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">Выполненных задач пока нет.</p>
+    {% endif %}
+  </div>
+</section>
+
+<script>
+  document.querySelectorAll('.js-status-select').forEach(function (sel) {
+    var current = sel.getAttribute('data-current');
+    if (current) {
+      sel.value = current;
+    }
+  });
+</script>
+{% endblock %}

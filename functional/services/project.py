@@ -2,7 +2,7 @@ import random
 import string
 from datetime import datetime
 from database.db_config import db
-from database.models import Project, ProjectMember
+from database.models import Project, ProjectMember, TaskAssignee
 
 
 def create_new_project(name, description, color, owner_id, due_date=None):
@@ -67,3 +67,35 @@ def build_project_summaries(user_id):
             'role': 'владелец' if p.owner_id == user_id else 'участник',
         })
     return summaries
+
+
+def remove_project_member(project_id: int, target_user_id: int, actor_user_id: int):
+    """Удаляет участника из проекта. Возвращает (ok: bool, message: str)."""
+    project = db.session.get(Project, project_id)
+    if not project:
+        return False, 'Проект не найден.'
+
+    if project.owner_id != actor_user_id:
+        return False, 'Только владелец проекта может удалять участников.'
+
+    if target_user_id == project.owner_id:
+        return False, 'Владельца проекта нельзя удалить.'
+
+    member = ProjectMember.query.filter_by(
+        project_id=project_id,
+        user_id=target_user_id
+    ).first()
+    if not member:
+        return False, 'Участник не найден в этом проекте.'
+
+    # Снимаем назначение этого пользователя с задач проекта
+    project_task_ids = [t.id for t in project.tasks]
+    if project_task_ids:
+        TaskAssignee.query.filter(
+            TaskAssignee.user_id == target_user_id,
+            TaskAssignee.task_id.in_(project_task_ids)
+        ).delete(synchronize_session=False)
+
+    db.session.delete(member)
+    db.session.commit()
+    return True, 'Участник удалён из проекта.'

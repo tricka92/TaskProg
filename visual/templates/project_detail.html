@@ -3,6 +3,7 @@
 {% block title %}{{ project.name }}{% endblock %}
 
 {% block content %}
+  {% set is_owner = project.owner_id == session.get('user_id') %}
 
   <div class="card project-header {{ project.color_class }}">
     <div>
@@ -14,22 +15,24 @@
       </p>
     </div>
     <div class="actions">
-    {% if project.owner_id == session.get('user_id') %}
+      {% if is_owner %}
         <a class="btn" href="{{ url_for('projects.edit_project', project_id=project.id) }}">Редактировать</a>
         <button type="button" class="btn"
                 onclick="if(confirm('Вы уверены, что хотите удалить проект?')) document.getElementById('delForm').submit();">
-            Удалить
+          Удалить
         </button>
         <form id="delForm" method="POST" action="{{ url_for('projects.delete_project', project_id=project.id) }}" style="display: none;"></form>
-    {% endif %}
-    <a class="btn" href="{{ url_for('projects.list_projects') }}">← Все проекты</a>
+      {% endif %}
+      <a class="btn" href="{{ url_for('projects.list_projects') }}">← Все проекты</a>
     </div>
   </div>
 
   <section class="card section">
     <div class="card-head">
       <h2>Участники проекта</h2>
-      <button type="button" class="btn btn-icon" title="Добавить участника" onclick="document.getElementById('addMemberModal').style.display='flex'">+</button>
+      {% if is_owner %}
+        <button type="button" class="btn btn-icon" title="Добавить участника" onclick="document.getElementById('addMemberModal').style.display='flex'">+</button>
+      {% endif %}
     </div>
     <div class="card-body">
       <ul class="member-list">
@@ -38,13 +41,20 @@
             <span class="avatar">{{ (m.user.display_name or '?')[:1]|upper }}</span>
             {{ m.user.display_name }}
             {% if m.role == 'владелец' %}<small><strong>владелец</strong></small>{% else %}<small>участник</small>{% endif %}
+            {% if is_owner and m.user_id != project.owner_id %}
+              <form method="POST"
+                    action="{{ url_for('projects.remove_member_route', project_id=project.id, user_id=m.user_id) }}"
+                    style="display:inline; margin:0;"
+                    onsubmit="return confirm('Удалить участника из проекта?');">
+                <button type="submit" class="btn btn-small">Удалить</button>
+              </form>
+            {% endif %}
           </li>
         {% endfor %}
       </ul>
     </div>
   </section>
 
-  {% set is_owner = project.owner_id == session.get('user_id') %}
   <section class="card section">
     <div class="card-head">
       <h2>Задачи проекта</h2>
@@ -62,7 +72,7 @@
             {% set prio = {1: 'Низкий', 2: 'Средний', 3: 'Высокий'}.get(t.priority) %}
             {% set status_class = {'Новая': 'status-new', 'В работе': 'status-progress', 'На проверке': 'status-review', 'Готово': 'status-done'}.get(t.status, 'status-new') %}
             <li class="task-row{% if t.status == 'Готово' %} task-done{% endif %}">
-              <input type="checkbox" disabled {{is_checked}}>
+              <input type="checkbox" disabled {{ is_checked }}>
               <label>{{ t.title }}</label>
               <span class="muted" style="font-size: 13px;">
                 {% for a in t.assignees %}{{ a.user.display_name }}{% if not loop.last %}, {% endif %}{% endfor %}
@@ -70,17 +80,17 @@
               <span class="priority{% if prio %} prio-{{ t.priority }}{% endif %}">{{ prio or '' }}</span>
 
               {% if can_change %}
-              <form method="POST" action="{{ url_for('projects.change_task_status', task_id=t.id) }}" style="margin: 0;">
-                <select class="input" name="status" style="width: auto; padding: 4px 8px;" onchange="this.form.submit()">
-                  {% for s in ['Новая', 'В работе', 'На проверке', 'Готово'] %}
-                    {% set sel = 'selected' if s == t.status else '' %}
-                    <option value="{{ s }}" {{ sel }}>{{ s }}</option>
-                  {% endfor %}
-                </select>
-              </form>
-            {% else %}
-              <span class="status {{ status_class }}">{{ t.status }}</span>
-            {% endif %}
+                <form method="POST" action="{{ url_for('projects.change_task_status', task_id=t.id) }}" style="margin: 0;">
+                  <select class="input" name="status" style="width: auto; padding: 4px 8px;" onchange="this.form.submit()">
+                    {% for s in ['Новая', 'В работе', 'На проверке', 'Готово'] %}
+                      {% set sel = 'selected' if s == t.status else '' %}
+                      <option value="{{ s }}" {{ sel }}>{{ s }}</option>
+                    {% endfor %}
+                  </select>
+                </form>
+              {% else %}
+                <span class="status {{ status_class }}">{{ t.status }}</span>
+              {% endif %}
 
               <span class="muted">{{ t.due_date or '' }}</span>
 
@@ -103,21 +113,19 @@
     </div>
   </section>
 
-
   <div id="addMemberModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(9,30,66,0.5); z-index: 1000; align-items: center; justify-content: center;">
     <div class="card" style="width: 400px; padding: 24px;">
-        <h2 style="margin-bottom: 16px;">Добавить участника</h2>
-        <form method="POST" action="{{ url_for('projects.add_member', project_id=project.id) }}">
-            <div class="form-group">
-                <label for="username">Никнейм пользователя (латиница)</label>
-                <input class="input" type="text" id="username" name="username" placeholder="Например: ivan_ivanov" required>
-            </div>
-            <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px;">
-                <button type="button" class="btn" onclick="document.getElementById('addMemberModal').style.display='none'">Отмена</button>
-                <button type="submit" class="btn btn-primary">Добавить</button>
-            </div>
-        </form>
+      <h2 style="margin-bottom: 16px;">Добавить участника</h2>
+      <form method="POST" action="{{ url_for('projects.add_member', project_id=project.id) }}">
+        <div class="form-group">
+          <label for="username">Никнейм пользователя (латиница)</label>
+          <input class="input" type="text" id="username" name="username" placeholder="Например: ivan_ivanov" required>
+        </div>
+        <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px;">
+          <button type="button" class="btn" onclick="document.getElementById('addMemberModal').style.display='none'">Отмена</button>
+          <button type="submit" class="btn btn-primary">Добавить</button>
+        </div>
+      </form>
     </div>
   </div>
-
 {% endblock %}

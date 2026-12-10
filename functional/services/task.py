@@ -99,6 +99,12 @@ def set_task_status(task, status):
     db.session.commit()
     return True
 
+def get_assignee_tasks_grouped(user_id: int):
+    assignments = TaskAssignee.query.filter_by(user_id=user_id).all()
+    tasks = [a.task for a in assignments if a.task is not None]
+    active_tasks = [t for t in tasks if t.status != 'Готово']
+    done_tasks = [t for t in tasks if t.status == 'Готово']
+    return active_tasks, done_tasks
 
 def delete_task(task):
     db.session.delete(task)     # исполнители удалятся каскадом (см. models.py)

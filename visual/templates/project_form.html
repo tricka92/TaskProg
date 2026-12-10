@@ -27,14 +27,7 @@
              value="{{ project.deadline if project else '' }}">
     </div>
 
-    <div class="form-group">
-      <label for="color">Цвет метки</label>
-      <select class="input" id="color" name="color">
-        {% for value, label in [('cat-1', 'Синий'), ('cat-2', 'Зеленый'), ('cat-3', 'Фиолетовый'), ('cat-4', 'Оранжевый'), ('cat-5', 'Розовый'), ('cat-6', 'Серый')] %}
-          <option value="{{ value }}"{% if project and project.color_class == value %} selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </div>
+
 
     <button type="submit" class="btn btn-primary btn-block">
       {{ 'Сохранить изменения' if project else 'Создать проект' }}
