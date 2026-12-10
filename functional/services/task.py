@@ -3,6 +3,9 @@ from datetime import datetime, date
 from database.db_config import db
 from database.models import Task, TaskAssignee, ProjectMember
 
+# Единый список статусов. Роуты и шаблоны берут его отсюда.
+STATUSES = ('Новая', 'В работе', 'На проверке', 'Готово')
+
 
 def _parse_date(value):
     """'2026-12-10' -> date, пустая строка -> None."""
@@ -14,8 +17,8 @@ def _parse_hours(value):
 
 
 def _valid_assignee_ids(project_id, assignee_ids):
-    """Оставляем только тех, кто реально участник этого проекта.
-    Защита: нельзя назначить на задачу постороннего, подделав форму."""
+    """Оставляем только тех, кто реально участник проекта.
+    Защита: нельзя назначить постороннего, подделав форму."""
     ids = {int(i) for i in (assignee_ids or []) if str(i).isdigit()}
     if not ids:
         return set()
@@ -26,26 +29,72 @@ def _valid_assignee_ids(project_id, assignee_ids):
     return {m.user_id for m in rows}
 
 
+def _apply_status(task, status):
+    """Ставит статус и сам ведёт completed_date (нужна для отчётов)."""
+    if status == 'Готово' and task.status != 'Готово':
+        task.completed_date = date.today()
+    elif status != 'Готово':
+        task.completed_date = None
+    task.status = status
+
+
 def create_new_task(project_id, title, description, status, priority,
                     due_date_str, estimated_hours, assignee_ids=None):
     task = Task(
         project_id=project_id,
         title=title,
         description=description,
-        status=status,
+        status='Новая',
         priority=int(priority),
         due_date=_parse_date(due_date_str),
         estimated_hours=_parse_hours(estimated_hours),
-        completed_date=date.today() if status == 'Готово' else None
     )
+    _apply_status(task, status if status in STATUSES else 'Новая')
     db.session.add(task)
-    db.session.flush()          # получаем task.id, не завершая транзакцию
+    db.session.flush()          # получаем task.id, транзакция ещё открыта
 
     for uid in _valid_assignee_ids(project_id, assignee_ids):
         db.session.add(TaskAssignee(task_id=task.id, user_id=uid))
 
     db.session.commit()
     return task
+
+
+def update_task(task, title, description, status, priority,
+                due_date_str, estimated_hours, assignee_ids=None):
+    """Обновляет поля задачи и синхронизирует список исполнителей."""
+    task.title = title
+    task.description = description
+    task.priority = int(priority)
+    task.due_date = _parse_date(due_date_str)
+    task.estimated_hours = _parse_hours(estimated_hours)
+    _apply_status(task, status if status in STATUSES else task.status)
+
+    new_ids = _valid_assignee_ids(task.project_id, assignee_ids)
+    current_ids = {a.user_id for a in task.assignees}
+
+    for a in list(task.assignees):              # убрать снятых галочкой
+        if a.user_id not in new_ids:
+            db.session.delete(a)
+    for uid in new_ids - current_ids:           # добавить новых
+        db.session.add(TaskAssignee(task_id=task.id, user_id=uid))
+
+    db.session.commit()
+    return task
+
+
+def set_task_status(task, status):
+    """Быстрая смена статуса. Возвращает False, если статус недопустим."""
+    if status not in STATUSES:
+        return False
+    _apply_status(task, status)
+    db.session.commit()
+    return True
+
+
+def delete_task(task):
+    db.session.delete(task)     # исполнители удалятся каскадом (см. models.py)
+    db.session.commit()
 
 
 def clean_text(text: str) -> str:

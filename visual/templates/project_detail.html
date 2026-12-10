@@ -44,38 +44,65 @@
     </div>
   </section>
 
+  {% set is_owner = project.owner_id == session.get('user_id') %}
   <section class="card section">
     <div class="card-head">
       <h2>Задачи проекта</h2>
-      <a href="{{ url_for('projects.create_task', project_id=project.id) }}" class="btn btn-primary btn-small">+ Добавить задачу</a>
+      {% if is_owner %}
+        <a href="{{ url_for('projects.create_task', project_id=project.id) }}" class="btn btn-primary btn-small">+ Добавить задачу</a>
+      {% endif %}
     </div>
     <div class="card-body">
       {% if tasks %}
         <ul class="task-list">
           {% for t in tasks %}
             {% set is_checked = 'checked' if t.status == 'Готово' else '' %}
-            {% set status_class = {'Новая': 'status-new', 'В работе': 'status-progress', 'На проверке': 'status-review', 'Готово': 'status-done'}.get(t.status, 'status-new') %}
+            {% set assignee_ids = t.assignees | map(attribute='user_id') | list %}
+            {% set can_change = is_owner or (session.get('user_id') in assignee_ids) %}
             {% set prio = {1: 'Низкий', 2: 'Средний', 3: 'Высокий'}.get(t.priority) %}
+            {% set status_class = {'Новая': 'status-new', 'В работе': 'status-progress', 'На проверке': 'status-review', 'Готово': 'status-done'}.get(t.status, 'status-new') %}
             <li class="task-row{% if t.status == 'Готово' %} task-done{% endif %}">
-              <input type="checkbox" disabled {{ is_checked }}>
+              <input type="checkbox" disabled {{is_checked}}>
               <label>{{ t.title }}</label>
               <span class="muted" style="font-size: 13px;">
                 {% for a in t.assignees %}{{ a.user.display_name }}{% if not loop.last %}, {% endif %}{% endfor %}
               </span>
               <span class="priority{% if prio %} prio-{{ t.priority }}{% endif %}">{{ prio or '' }}</span>
+
+              {% if can_change %}
+              <form method="POST" action="{{ url_for('projects.change_task_status', task_id=t.id) }}" style="margin: 0;">
+                <select class="input" name="status" style="width: auto; padding: 4px 8px;" onchange="this.form.submit()">
+                  {% for s in ['Новая', 'В работе', 'На проверке', 'Готово'] %}
+                    {% set sel = 'selected' if s == t.status else '' %}
+                    <option value="{{ s }}" {{ sel }}>{{ s }}</option>
+                  {% endfor %}
+                </select>
+              </form>
+            {% else %}
               <span class="status {{ status_class }}">{{ t.status }}</span>
+            {% endif %}
+
               <span class="muted">{{ t.due_date or '' }}</span>
+
+              {% if is_owner %}
+                <a class="btn btn-small" href="{{ url_for('projects.edit_task', task_id=t.id) }}">Изменить</a>
+                <form method="POST" action="{{ url_for('projects.delete_task_route', task_id=t.id) }}"
+                      style="margin: 0;" onsubmit="return confirm('Удалить задачу?');">
+                  <button type="submit" class="btn btn-small">Удалить</button>
+                </form>
+              {% endif %}
             </li>
           {% endfor %}
         </ul>
       {% else %}
         <div class="empty-state">
           <p>В этом проекте пока нет задач.</p>
-          <p>Нажмите «+ Добавить задачу», чтобы создать первую.</p>
+          {% if is_owner %}<p>Нажмите «+ Добавить задачу», чтобы создать первую.</p>{% endif %}
         </div>
       {% endif %}
     </div>
   </section>
+
 
   <div id="addMemberModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(9,30,66,0.5); z-index: 1000; align-items: center; justify-content: center;">
     <div class="card" style="width: 400px; padding: 24px;">
