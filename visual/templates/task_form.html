@@ -57,11 +57,7 @@
     <div class="form-group">
       <label>Исполнители</label>
       {% for m in members %}
-        {% if task %}
-          {% set is_checked = 'checked' if m.user.id in assigned_ids else '' %}
-        {% else %}
-          {% set is_checked = 'checked' if m.role == 'владелец' else '' %}
-        {% endif %}
+        {% set is_checked = 'checked' if (task and m.user.id in assigned_ids) else '' %}
         <label style="display: flex; gap: 8px; font-weight: 400; margin-bottom: 8px;">
           <input type="checkbox" name="assignee_ids" value="{{ m.user.id }}" {{ is_checked }}>
           {{ m.user.display_name }} ({{ m.role }})
