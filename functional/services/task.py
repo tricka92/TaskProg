@@ -1,6 +1,6 @@
 from datetime import datetime, date
 from database.db_config import db
-from database.models import Task, TaskAssignee, ProjectMember
+from database.models import Task, TaskAssignee, ProjectMember, Project
 from functional.utils.text_utils import normalize_spaces
 
 # Единый список статусов. Роуты и шаблоны берут его отсюда.
@@ -27,6 +27,18 @@ def _valid_assignee_ids(project_id, assignee_ids):
         ProjectMember.user_id.in_(ids)
     ).all()
     return {m.user_id for m in rows}
+
+
+def _resolve_assignee_ids(project_id, assignee_ids):
+    """Возвращает ID исполнителей; если список пуст — назначает владельца проекта."""
+    valid_ids = _valid_assignee_ids(project_id, assignee_ids)
+    if valid_ids:
+        return valid_ids
+
+    project = db.session.get(Project, project_id)
+    if project and project.owner_id:
+        return {project.owner_id}
+    return set()
 
 
 def _apply_status(task, status):
@@ -59,9 +71,9 @@ def create_new_task(project_id, title, description, status, priority,
     )
     _apply_status(task, status if status in STATUSES else 'Новая')
     db.session.add(task)
-    db.session.flush()          # получаем task.id, транзакция ещё открыта
+    db.session.flush()  # получаем task.id, транзакция ещё открыта
 
-    for uid in _valid_assignee_ids(project_id, assignee_ids):
+    for uid in _resolve_assignee_ids(project_id, assignee_ids):
         db.session.add(TaskAssignee(task_id=task.id, user_id=uid))
 
     db.session.commit()
@@ -78,13 +90,14 @@ def update_task(task, title, description, status, priority,
     task.estimated_hours = _parse_hours(estimated_hours)
     _apply_status(task, status if status in STATUSES else task.status)
 
-    new_ids = _valid_assignee_ids(task.project_id, assignee_ids)
+    new_ids = _resolve_assignee_ids(task.project_id, assignee_ids)
     current_ids = {a.user_id for a in task.assignees}
 
-    for a in list(task.assignees):              # убрать снятых галочкой
+    for a in list(task.assignees):  # убрать снятых галочкой
         if a.user_id not in new_ids:
             db.session.delete(a)
-    for uid in new_ids - current_ids:           # добавить новых
+
+    for uid in new_ids - current_ids:  # добавить новых
         db.session.add(TaskAssignee(task_id=task.id, user_id=uid))
 
     db.session.commit()
@@ -99,6 +112,7 @@ def set_task_status(task, status):
     db.session.commit()
     return True
 
+
 def get_assignee_tasks_grouped(user_id: int):
     assignments = TaskAssignee.query.filter_by(user_id=user_id).all()
     tasks = [a.task for a in assignments if a.task is not None]
@@ -106,6 +120,7 @@ def get_assignee_tasks_grouped(user_id: int):
     done_tasks = [t for t in tasks if t.status == 'Готово']
     return active_tasks, done_tasks
 
+
 def delete_task(task):
-    db.session.delete(task)     # исполнители удалятся каскадом (см. models.py)
+    db.session.delete(task)  # исполнители удалятся каскадом (см. models.py)
     db.session.commit()
