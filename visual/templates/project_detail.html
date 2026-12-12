@@ -75,7 +75,11 @@
               <input type="checkbox" disabled {{ is_checked }}>
               <label>{{ t.title }}</label>
               <span class="muted" style="font-size: 13px;">
-                {% for a in t.assignees %}{{ a.user.display_name }}{% if not loop.last %}, {% endif %}{% endfor %}
+                {% if t.assignees %}
+                  {% for a in t.assignees %}{{ a.user.display_name or a.user.username }}{% if not loop.last %}, {% endif %}{% endfor %}
+                {% elif project.owner %}
+                  {{ project.owner.display_name or project.owner.username }}
+                {% endif %}
               </span>
               <span class="priority{% if prio %} prio-{{ t.priority }}{% endif %}">{{ prio or '' }}</span>
 
