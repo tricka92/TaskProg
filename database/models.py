@@ -68,3 +68,18 @@ class Task(db.Model):
     # cascade: при удалении задачи (или проекта) её исполнители удаляются автоматически
     assignees = db.relationship('TaskAssignee', backref='task', lazy=True,
                                 cascade="all, delete-orphan")
+
+
+class ReportLog(db.Model):
+    __tablename__ = 'ReportsLog'
+
+    id = db.Column(db.Integer, primary_key=True)
+    report_type = db.Column(db.String(50), nullable=False)
+    project_id = db.Column(db.Integer, db.ForeignKey('Projects.id'), nullable=True)
+    period_from = db.Column(db.Date, nullable=True)
+    period_to = db.Column(db.Date, nullable=True)
+    file_format = db.Column(db.String(10), nullable=False)
+    file_path = db.Column(db.String(500), nullable=True)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+
+    project = db.relationship('Project', backref='report_logs', lazy=True)

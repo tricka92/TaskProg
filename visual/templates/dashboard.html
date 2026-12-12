@@ -12,7 +12,7 @@
     <div class="actions">
       <a class="btn btn-primary" href="{{ url_for('projects.create_project') }}">+ Проект</a>
 
-      <a class="btn" href="{{ url_for('reports_page') }}">Отчёт</a>
+      <a class="btn" href="{{ url_for('reports.reports_page') }}">Отчёт</a>
     </div>
   </section>
 
@@ -147,13 +147,13 @@
       <section class="card">
         <div class="card-head">
           <h2>Отчёты</h2>
-          <a href="{{ url_for('reports_page') }}">Все отчёты →</a>
+          <a href="{{ url_for('reports.reports_page') }}">Все отчёты →</a>
         </div>
         <div class="card-body">
           {% if has_projects %}
             <ul class="link-list">
-              <li><a href="{{ url_for('reports_page') }}">Отчёт по проекту</a></li>
-              <li><a href="{{ url_for('reports_page') }}">Отчёт по моим задачам</a></li>
+              <li><a href="{{ url_for('reports.reports_page') }}">Отчёт по проекту</a></li>
+              <li><a href="{{ url_for('reports.reports_page') }}">Отчёт по моим задачам</a></li>
             </ul>
           {% else %}
             <p class="muted">Отчёты появятся, когда в ваших проектах будут задачи.</p>
