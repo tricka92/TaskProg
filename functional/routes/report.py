@@ -11,16 +11,18 @@ from flask import (
     abort,
 )
 from database.db_config import db
-from database.models import ReportLog
+from database.models import Project, ReportLog
 from functional.helpers import login_required, NAV_ITEMS
 from functional.services.project import get_user_projects
 from functional.services.report import (
     REPORT_TYPES,
     REPORT_FORMATS,
     parse_report_date,
+    build_report_payload,
     generate_report_file,
     create_report_log,
     get_recent_report_logs,
+    import_tasks_from_file,
 )
 
 reports_bp = Blueprint('reports', __name__)
@@ -93,6 +95,52 @@ def generate_report_route():
     return send_file(file_path, as_attachment=True, download_name=file_path.name)
 
 
+@reports_bp.route('/reports/import', methods=['POST'])
+@login_required
+def import_tasks_report_route():
+    user_id = session.get('user_id')
+    project_id_raw = request.form.get('project_id')
+    uploaded = request.files.get('import_file')
+
+    if not project_id_raw:
+        flash('Выберите проект для импорта задач.', 'error')
+        return redirect(url_for('reports.reports_page'))
+
+    try:
+        project_id_int = int(project_id_raw)
+    except (ValueError, TypeError):
+        flash('Некорректный идентификатор проекта.', 'error')
+        return redirect(url_for('reports.reports_page'))
+
+    project = db.session.get(Project, project_id_int)
+    if not project:
+        flash('Проект не найден.', 'error')
+        return redirect(url_for('reports.reports_page'))
+
+    if not uploaded or not uploaded.filename:
+        flash('Выберите файл .xlsx или .docx для загрузки.', 'error')
+        return redirect(url_for('reports.reports_page'))
+
+    try:
+        result = import_tasks_from_file(uploaded, project=project, actor_user_id=user_id)
+    except (ValueError, PermissionError) as exc:
+        flash(str(exc), 'error')
+        return redirect(url_for('reports.reports_page'))
+    except Exception as exc:
+        db.session.rollback()
+        flash(f'Ошибка при импорте файла: {exc}', 'error')
+        return redirect(url_for('reports.reports_page'))
+
+    if result['imported']:
+        flash(f"Импортировано задач: {result['imported']} (проект «{project.name}»).", 'success')
+    for err in result['errors'][:5]:
+        flash(err, 'error')
+    if not result['imported'] and not result['errors']:
+        flash('Не удалось импортировать ни одной задачи.', 'error')
+
+    return redirect(url_for('reports.reports_page'))
+
+
 @reports_bp.route('/reports/<int:report_id>/download', methods=['GET'])
 @login_required
 def download_report_log(report_id: int):
@@ -106,3 +154,37 @@ def download_report_log(report_id: int):
         return redirect(url_for('reports.reports_page'))
 
     return send_file(file_path, as_attachment=True, download_name=file_path.name)
+
+
+@reports_bp.route('/reports/print', methods=['GET'])
+@login_required
+def print_report_page():
+    user_id = session.get('user_id')
+    report_type = (request.args.get('report_type') or 'summary').strip()
+    project_id_raw = request.args.get('project_id') or None
+    period_from_raw = request.args.get('period_from') or ''
+    period_to_raw = request.args.get('period_to') or ''
+
+    try:
+        period_from = parse_report_date(period_from_raw)
+        period_to = parse_report_date(period_to_raw)
+        payload = build_report_payload(
+            user_id=user_id,
+            report_type=report_type,
+            project_id=project_id_raw,
+            period_from=period_from,
+            period_to=period_to,
+        )
+    except (ValueError, PermissionError) as exc:
+        flash(str(exc), 'error')
+        return redirect(url_for('reports.reports_page'))
+
+    return render_template(
+        'print_report.html',
+        nav_items=NAV_ITEMS,
+        active='reports',
+        payload=payload,
+        period_from=period_from,
+        period_to=period_to,
+        auto_print=request.args.get('autoprint') == '1',
+    )

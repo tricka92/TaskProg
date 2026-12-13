@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Печать отчёта{% endblock %}
+{% block content %}
+  <section class="card">
+    <div class="card-head" style="justify-content: space-between; align-items: center;">
+      <div>
+        <h1>{{ payload.title }}</h1>
+        <p class="muted">{{ payload.subtitle }}</p>
+        {% if period_from or period_to %}
+          <p class="muted">
+            Период: {{ period_from|dmy if period_from else 'начала' }} — {{ period_to|dmy if period_to else 'текущего момента' }}
+          </p>
+        {% endif %}
+      </div>
+      <div class="actions no-print" style="display: flex; gap: 8px;">
+        <button type="button" class="btn btn-primary" onclick="window.print()">Печать / Сохранить PDF</button>
+        <a class="btn" href="{{ url_for('reports.reports_page') }}">← Назад к отчётам</a>
+      </div>
+    </div>
+
+    <div class="card-body">
+      {% if payload.metrics %}
+        <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px;">
+          {% for label, val in payload.metrics %}
+            <div class="card" style="padding: 10px 14px; min-width: 140px;">
+              <div class="muted" style="font-size: 12px;">{{ label }}</div>
+              <strong style="font-size: 18px;">{{ val }}</strong>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% if payload.headers %}
+        <table class="table" style="width: 100%; border-collapse: collapse;">
+          <thead>
+            <tr>
+              {% for h in payload.headers %}
+                <th style="text-align: left; border-bottom: 1px solid #d0d7de; padding: 8px;">{{ h }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in payload.rows %}
+              <tr>
+                {% for cell in row %}
+                  <td style="border-bottom: 1px solid #e5e7eb; padding: 8px;">{{ cell }}</td>
+                {% endfor %}
+              </tr>
+            {% else %}
+              <tr>
+                <td colspan="{{ payload.headers|length }}" class="muted" style="padding: 12px;">Нет данных за выбранный период.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if auto_print %}
+    <script>
+      window.addEventListener('load', function () {
+        window.print();
+      });
+    </script>
+  {% endif %}
+{% endblock %}

@@ -4,7 +4,7 @@ from datetime import datetime, date
 from pathlib import Path
 
 from docx import Document
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
 from openpyxl.utils import get_column_letter
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
@@ -16,6 +16,9 @@ from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, 
 from database.db_config import db
 from database.models import Project, ProjectMember, Task, TaskAssignee, ReportLog
 from functional.services.project import get_user_projects
+from functional.services.task import create_new_task
+from functional.utils.text_utils import normalize_spaces
+from functional.validators.task_validator import validate_task_data
 
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -392,3 +395,121 @@ def create_report_log(
 
 def get_recent_report_logs(limit: int = 30):
     return ReportLog.query.order_by(ReportLog.created_at.desc(), ReportLog.id.desc()).limit(limit).all()
+
+
+def _parse_task_rows_from_xlsx(file_stream) -> list[dict]:
+    """Читает строки задач из первого листа .xlsx (Название, Описание, Статус, Приоритет, Срок, Часы)."""
+    wb_in = load_workbook(file_stream, data_only=True)
+    ws = wb_in.active
+
+    parsed = []
+    headers_seen = False
+    for row_idx, row in enumerate(ws.iter_rows(values_only=True), start=1):
+        if not row or all(cell is None or str(cell).strip() == '' for cell in row):
+            continue
+        first_cell = str(row[0] or '').strip().lower()
+        if not headers_seen and first_cell in ('название', 'title', 'задача'):
+            headers_seen = True
+            continue
+        headers_seen = True
+
+        parsed.append({
+            'row_num': row_idx,
+            'title': normalize_spaces(str(row[0] or '')),
+            'description': normalize_spaces(str(row[1] or '')) if len(row) > 1 and row[1] is not None else '',
+            'status': str(row[2] or 'Новая').strip() if len(row) > 2 and row[2] is not None else 'Новая',
+            'priority': row[3] if len(row) > 3 and row[3] not in (None, '') else 2,
+            'due_date_str': str(row[4]).strip() if len(row) > 4 and row[4] is not None else '',
+            'estimated_hours': row[5] if len(row) > 5 and row[5] not in (None, '') else '',
+        })
+    return parsed
+
+
+def _parse_task_rows_from_docx(file_stream) -> list[dict]:
+    """Читает строки задач из первой таблицы .docx (Название, Описание, Статус, Приоритет, Срок, Часы)."""
+    doc = Document(file_stream)
+    if not doc.tables:
+        raise ValueError('В документе Word (.docx) не найдена таблица с задачами.')
+
+    table = doc.tables[0]
+    parsed = []
+    for idx, row in enumerate(table.rows, start=1):
+        cells = [normalize_spaces(c.text) for c in row.cells]
+        if not cells or all(c == '' for c in cells):
+            continue
+        if idx == 1 and cells[0].lower() in ('название', 'title', 'задача'):
+            continue
+
+        parsed.append({
+            'row_num': idx,
+            'title': cells[0] if len(cells) > 0 else '',
+            'description': cells[1] if len(cells) > 1 else '',
+            'status': cells[2] if len(cells) > 2 and cells[2] else 'Новая',
+            'priority': cells[3] if len(cells) > 3 and cells[3] else 2,
+            'due_date_str': cells[4] if len(cells) > 4 else '',
+            'estimated_hours': cells[5] if len(cells) > 5 and cells[5] else '',
+        })
+    return parsed
+
+
+def import_tasks_from_file(file_storage, project: Project, actor_user_id: int) -> dict:
+    """Валидирует и импортирует задачи из .xlsx или .docx в проект владельца."""
+    if project.owner_id != actor_user_id:
+        raise PermissionError('Только владелец проекта может импортировать задачи в проект.')
+
+    filename = (file_storage.filename or '').lower()
+    if filename.endswith('.xlsx'):
+        raw_rows = _parse_task_rows_from_xlsx(file_storage.stream)
+    elif filename.endswith('.docx'):
+        raw_rows = _parse_task_rows_from_docx(file_storage.stream)
+    else:
+        raise ValueError('Поддерживаются только файлы форматов .xlsx и .docx.')
+
+    if not raw_rows:
+        raise ValueError('Файл не содержит данных для импорта.')
+
+    imported_count = 0
+    errors = []
+
+    for item in raw_rows:
+        desc_to_check = item['description'] or item['title']
+        v_errors = validate_task_data(
+            title=item['title'],
+            description=desc_to_check,
+            status=item['status'],
+            priority=item['priority'],
+            due_date_str=item['due_date_str'],
+            estimated_hours=item['estimated_hours'],
+        )
+        if v_errors:
+            first_err = list(v_errors.values())[0]
+            errors.append(f"Строка {item['row_num']}: {first_err}")
+            continue
+
+        clean_priority = (
+            int(float(item['priority']))
+            if isinstance(item['priority'], (int, float))
+            else int(str(item['priority']).strip())
+        )
+        clean_hours = (
+            str(item['estimated_hours']).strip().replace(',', '.')
+            if item['estimated_hours'] != ''
+            else None
+        )
+
+        create_new_task(
+            project_id=project.id,
+            title=item['title'],
+            description=desc_to_check,
+            status=item['status'],
+            priority=clean_priority,
+            due_date_str=item['due_date_str'] or None,
+            estimated_hours=clean_hours,
+            assignee_ids=[actor_user_id],
+        )
+        imported_count += 1
+
+    return {
+        'imported': imported_count,
+        'errors': errors,
+    }
