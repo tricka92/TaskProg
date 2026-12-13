@@ -199,5 +199,23 @@
   "print.no_data": "No data for the selected period.",
 
   "stub.in_progress": "Page under construction.",
-  "stub.back_home": "← Back to home"
+  "stub.back_home": "← Back to home",
+
+  "settings.title": "Settings",
+  "settings.subtitle": "Profile, interface language, and daily planner limits.",
+  "settings.username": "Username",
+  "settings.display_name": "Display name",
+  "settings.display_name_placeholder": "For example, Kate",
+  "settings.language": "Interface language",
+  "settings.max_hours_per_day": "Max hours per day",
+  "settings.max_tasks_per_day": "Max tasks per day",
+  "settings.planner_section": "Planner & Environment Parameters",
+  "settings.default_task_hours": "Default hours per task",
+  "settings.visible_horizon": "Visible days / Planning horizon",
+  "settings.env_log_level": "Environment & Log level",
+  "settings.saved_ok": "Settings saved.",
+  "settings.save_error": "Failed to save settings.",
+  "settings.err_display_name_len": "Display name must be 50 characters or fewer.",
+  "settings.err_hours_range": "Daily hours limit must be a number between 0.5 and 24.",
+  "settings.err_tasks_range": "Daily tasks limit must be an integer between 1 and 20."
 }

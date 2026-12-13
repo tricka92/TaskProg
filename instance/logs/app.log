@@ -1,2 +1,6 @@
 2026-12-13 17:02:48 | INFO    | taskprog.services.task | Created task id=472 in project_id=164
 2026-12-13 17:03:03 | WARNING | taskprog.routes.report | Report generation rejected for user_id=1: Для отчёта по проекту выберите проект.
+2026-12-13 22:31:05 | INFO    | taskprog.main | Updated settings for user_id=1 (lang=ru, max_hours=4.5, max_tasks=3)
+2026-12-13 22:31:47 | INFO    | taskprog.main | Updated settings for user_id=1 (lang=ru, max_hours=6.5, max_tasks=4)
+2026-12-13 22:32:06 | INFO    | taskprog.main | Updated settings for user_id=1 (lang=en, max_hours=6.5, max_tasks=4)
+2026-12-13 22:32:21 | INFO    | taskprog.main | Updated settings for user_id=1 (lang=en, max_hours=6.5, max_tasks=4)
