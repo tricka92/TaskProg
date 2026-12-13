@@ -2,9 +2,12 @@ from datetime import datetime, date
 from database.db_config import db
 from database.models import Task, TaskAssignee, ProjectMember, Project
 from functional.utils.text_utils import normalize_spaces
+from functional.utils.logger import log_audit_event, get_app_logger
 
 # Единый список статусов. Роуты и шаблоны берут его отсюда.
 STATUSES = ('Новая', 'В работе', 'На проверке', 'Готово')
+
+logger = get_app_logger('services.task')
 
 
 def _parse_date(value):
@@ -60,57 +63,114 @@ def get_user_tasks(user_id):
 
 def create_new_task(project_id, title, description, status, priority,
                     due_date_str, estimated_hours, assignee_ids=None):
-    task = Task(
-        project_id=project_id,
-        title=normalize_spaces(title),
-        description=normalize_spaces(description),
-        status='Новая',
-        priority=int(priority),
-        due_date=_parse_date(due_date_str),
-        estimated_hours=_parse_hours(estimated_hours),
-    )
-    _apply_status(task, status if status in STATUSES else 'Новая')
-    db.session.add(task)
-    db.session.flush()  # получаем task.id, транзакция ещё открыта
+    try:
+        task = Task(
+            project_id=project_id,
+            title=normalize_spaces(title),
+            description=normalize_spaces(description),
+            status='Новая',
+            priority=int(priority),
+            due_date=_parse_date(due_date_str),
+            estimated_hours=_parse_hours(estimated_hours),
+        )
+        _apply_status(task, status if status in STATUSES else 'Новая')
+        db.session.add(task)
+        db.session.flush()  # получаем task.id, транзакция ещё открыта
 
-    for uid in _resolve_assignee_ids(project_id, assignee_ids):
-        db.session.add(TaskAssignee(task_id=task.id, user_id=uid))
+        assigned = _resolve_assignee_ids(project_id, assignee_ids)
+        for uid in assigned:
+            db.session.add(TaskAssignee(task_id=task.id, user_id=uid))
 
-    db.session.commit()
-    return task
+        db.session.commit()
+        logger.info("Created task id=%s in project_id=%s", task.id, project_id)
+        log_audit_event(
+            'task_create',
+            user_id=next(iter(assigned), None),
+            status='OK',
+            details=f"task_id={task.id}, project_id={project_id}, status={task.status}",
+        )
+        return task
+    except Exception as exc:
+        db.session.rollback()
+        logger.exception("Failed to create task in project_id=%s", project_id)
+        log_audit_event(
+            'task_create',
+            status='ERROR',
+            details=f"project_id={project_id}, error={exc}",
+        )
+        raise
 
 
 def update_task(task, title, description, status, priority,
                 due_date_str, estimated_hours, assignee_ids=None):
     """Обновляет поля задачи и синхронизирует список исполнителей."""
-    task.title = normalize_spaces(title)
-    task.description = normalize_spaces(description)
-    task.priority = int(priority)
-    task.due_date = _parse_date(due_date_str)
-    task.estimated_hours = _parse_hours(estimated_hours)
-    _apply_status(task, status if status in STATUSES else task.status)
+    try:
+        task.title = normalize_spaces(title)
+        task.description = normalize_spaces(description)
+        task.priority = int(priority)
+        task.due_date = _parse_date(due_date_str)
+        task.estimated_hours = _parse_hours(estimated_hours)
+        _apply_status(task, status if status in STATUSES else task.status)
 
-    new_ids = _resolve_assignee_ids(task.project_id, assignee_ids)
-    current_ids = {a.user_id for a in task.assignees}
+        new_ids = _resolve_assignee_ids(task.project_id, assignee_ids)
+        current_ids = {a.user_id for a in task.assignees}
 
-    for a in list(task.assignees):  # убрать снятых галочкой
-        if a.user_id not in new_ids:
-            db.session.delete(a)
+        for a in list(task.assignees):  # убрать снятых галочкой
+            if a.user_id not in new_ids:
+                db.session.delete(a)
 
-    for uid in new_ids - current_ids:  # добавить новых
-        db.session.add(TaskAssignee(task_id=task.id, user_id=uid))
+        for uid in new_ids - current_ids:  # добавить новых
+            db.session.add(TaskAssignee(task_id=task.id, user_id=uid))
 
-    db.session.commit()
-    return task
+        db.session.commit()
+        logger.info("Updated task id=%s in project_id=%s", task.id, task.project_id)
+        log_audit_event(
+            'task_update',
+            status='OK',
+            details=f"task_id={task.id}, project_id={task.project_id}, status={task.status}",
+        )
+        return task
+    except Exception as exc:
+        db.session.rollback()
+        logger.exception("Failed to update task id=%s", task.id)
+        log_audit_event(
+            'task_update',
+            status='ERROR',
+            details=f"task_id={task.id}, error={exc}",
+        )
+        raise
 
 
 def set_task_status(task, status):
     """Быстрая смена статуса. Возвращает False, если статус недопустим."""
     if status not in STATUSES:
+        logger.warning("Invalid status '%s' for task id=%s", status, task.id)
+        log_audit_event(
+            'task_status',
+            status='ERROR',
+            details=f"task_id={task.id}, invalid_status={status}",
+        )
         return False
-    _apply_status(task, status)
-    db.session.commit()
-    return True
+
+    try:
+        _apply_status(task, status)
+        db.session.commit()
+        logger.info("Task id=%s status changed to '%s'", task.id, status)
+        log_audit_event(
+            'task_status',
+            status='OK',
+            details=f"task_id={task.id}, new_status={status}",
+        )
+        return True
+    except Exception as exc:
+        db.session.rollback()
+        logger.exception("Failed to change status for task id=%s", task.id)
+        log_audit_event(
+            'task_status',
+            status='ERROR',
+            details=f"task_id={task.id}, error={exc}",
+        )
+        raise
 
 
 def get_assignee_tasks_grouped(user_id: int):
@@ -122,5 +182,23 @@ def get_assignee_tasks_grouped(user_id: int):
 
 
 def delete_task(task):
-    db.session.delete(task)  # исполнители удалятся каскадом (см. models.py)
-    db.session.commit()
+    task_id = task.id
+    project_id = task.project_id
+    try:
+        db.session.delete(task)  # исполнители удалятся каскадом (см. models.py)
+        db.session.commit()
+        logger.info("Deleted task id=%s from project_id=%s", task_id, project_id)
+        log_audit_event(
+            'task_delete',
+            status='OK',
+            details=f"task_id={task_id}, project_id={project_id}",
+        )
+    except Exception as exc:
+        db.session.rollback()
+        logger.exception("Failed to delete task id=%s", task_id)
+        log_audit_event(
+            'task_delete',
+            status='ERROR',
+            details=f"task_id={task_id}, project_id={project_id}, error={exc}",
+        )
+        raise

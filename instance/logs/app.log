@@ -1,0 +1,2 @@
+2026-12-13 17:02:48 | INFO    | taskprog.services.task | Created task id=472 in project_id=164
+2026-12-13 17:03:03 | WARNING | taskprog.routes.report | Report generation rejected for user_id=1: Для отчёта по проекту выберите проект.
