@@ -199,5 +199,23 @@
   "print.no_data": "Нет данных за выбранный период.",
 
   "stub.in_progress": "Страница в разработке.",
-  "stub.back_home": "← На главную"
+  "stub.back_home": "← На главную",
+
+  "settings.title": "Настройки",
+  "settings.subtitle": "Профиль, язык интерфейса и лимиты дневного планировщика.",
+  "settings.username": "Логин",
+  "settings.display_name": "Отображаемое имя",
+  "settings.display_name_placeholder": "Например, Екатерина",
+  "settings.language": "Язык интерфейса",
+  "settings.max_hours_per_day": "Максимум часов в день",
+  "settings.max_tasks_per_day": "Максимум задач в день",
+  "settings.planner_section": "Параметры планировщика и окружения",
+  "settings.default_task_hours": "Часов по умолчанию на задачу",
+  "settings.visible_horizon": "Видимых дней / Горизонт планирования",
+  "settings.env_log_level": "Окружение и уровень логов",
+  "settings.saved_ok": "Настройки сохранены.",
+  "settings.save_error": "Не удалось сохранить настройки.",
+  "settings.err_display_name_len": "Отображаемое имя не должно превышать 50 символов.",
+  "settings.err_hours_range": "Лимит часов в день должен быть числом от 0.5 до 24.",
+  "settings.err_tasks_range": "Лимит задач в день должен быть целым числом от 1 до 20."
 }
