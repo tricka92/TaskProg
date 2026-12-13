@@ -3,23 +3,35 @@ from flask import Blueprint, render_template, request, redirect, url_for, sessio
 from database.db_config import db
 from functional.validators.project_validator import validate_project_data
 from functional.validators.task_validator import validate_task_data
-from functional.services.project import create_new_project, delete_project_by_id, build_project_summaries, remove_project_member
-from functional.services.task import (create_new_task, update_task, delete_task, set_task_status, STATUSES)
+from functional.utils.text_utils import normalize_spaces, is_valid_username
+from functional.services.project import (
+    create_new_project,
+    delete_project_by_id,
+    build_project_summaries,
+    remove_project_member,
+)
+from functional.services.task import (
+    create_new_task,
+    update_task,
+    delete_task,
+    set_task_status,
+    STATUSES,
+)
 from functional.helpers import login_required, NAV_ITEMS
 from database.models import Project, ProjectMember, Task, User
 
 projects_bp = Blueprint('projects', __name__)
 
+
 @projects_bp.route('/projects/new', methods=['GET', 'POST'])
 @login_required
 def create_project():
     if request.method == 'POST':
-        name = request.form['name']
-        description = request.form.get('description', '')
+        name = normalize_spaces(request.form.get('name', ''))
+        description = normalize_spaces(request.form.get('description', ''))
+        due_date_str = (request.form.get('due_date') or '').strip()
 
-        due_date_str = request.form.get('due_date')
-
-        errors = validate_project_data(name, description, due_date_str)
+        errors = validate_project_data(name, description, due_date_str, allow_past_deadline=False)
         if errors:
             flash(list(errors.values())[0], 'error')
             return redirect(url_for('projects.create_project'))
@@ -28,13 +40,14 @@ def create_project():
             name=name,
             description=description,
             owner_id=session.get('user_id'),
-            due_date=due_date_str
+            due_date=due_date_str,
         )
 
         flash(f'Проект "{name}" успешно создан!', 'success')
         return redirect(url_for('dashboard'))
 
     return render_template('project_form.html', nav_items=NAV_ITEMS, active='projects')
+
 
 @projects_bp.route('/projects')
 @login_required
@@ -56,7 +69,15 @@ def project_detail(project_id):
     tasks = Task.query.filter_by(project_id=project_id).all()
     members = ProjectMember.query.filter_by(project_id=project_id).all()
 
-    return render_template('project_detail.html', nav_items=NAV_ITEMS, active='projects', project=project, tasks=tasks, members=members)
+    return render_template(
+        'project_detail.html',
+        nav_items=NAV_ITEMS,
+        active='projects',
+        project=project,
+        tasks=tasks,
+        members=members,
+    )
+
 
 @projects_bp.route('/projects/<int:project_id>/edit', methods=['GET', 'POST'])
 @login_required
@@ -68,12 +89,12 @@ def edit_project(project_id):
         return redirect(url_for('projects.project_detail', project_id=project.id))
 
     if request.method == 'POST':
-        name = request.form['name']
-        description = request.form.get('description', '')
-        color = request.form.get('color', 'cat-1')
-        due_date_str = request.form.get('due_date')
+        name = normalize_spaces(request.form.get('name', ''))
+        description = normalize_spaces(request.form.get('description', ''))
+        color = (request.form.get('color') or project.color_class or 'cat-6').strip()
+        due_date_str = (request.form.get('due_date') or '').strip()
 
-        errors = validate_project_data(name, description, due_date_str)
+        errors = validate_project_data(name, description, due_date_str, allow_past_deadline=True)
         if errors:
             flash(list(errors.values())[0], 'error')
             return redirect(url_for('projects.edit_project', project_id=project.id))
@@ -83,6 +104,8 @@ def edit_project(project_id):
         project.color_class = color
         if due_date_str:
             project.deadline = datetime.strptime(due_date_str, '%Y-%m-%d').date()
+        else:
+            project.deadline = None
 
         db.session.commit()
         flash('Проект успешно обновлен!', 'success')
@@ -105,6 +128,7 @@ def delete_project(project_id):
     flash(f'Проект "{name}" был удален.', 'success')
     return redirect(url_for('projects.list_projects'))
 
+
 @projects_bp.route('/projects/<int:project_id>/add_member', methods=['POST'])
 @login_required
 def add_member(project_id):
@@ -114,9 +138,12 @@ def add_member(project_id):
         flash('Только владелец может добавлять участников.', 'error')
         return redirect(url_for('projects.project_detail', project_id=project.id))
 
-    username = request.form.get('username')
-    user_to_add = User.query.filter_by(username=username).first()
+    username = normalize_spaces(request.form.get('username', ''))
+    if not is_valid_username(username):
+        flash('Некорректный формат ника (допустимы латиница, цифры, ., _, -, от 3 до 32 символов).', 'error')
+        return redirect(url_for('projects.project_detail', project_id=project.id))
 
+    user_to_add = User.query.filter_by(username=username).first()
     if not user_to_add:
         flash(f'Пользователь с ником "{username}" не найден.', 'error')
         return redirect(url_for('projects.project_detail', project_id=project.id))
@@ -129,13 +156,14 @@ def add_member(project_id):
     new_member = ProjectMember(
         project_id=project.id,
         user_id=user_to_add.id,
-        role='участник'
+        role='участник',
     )
     db.session.add(new_member)
     db.session.commit()
 
     flash(f'Пользователь "{username}" добавлен в проект!', 'success')
     return redirect(url_for('projects.project_detail', project_id=project.id))
+
 
 @projects_bp.route('/projects/<int:project_id>/tasks/new', methods=['GET', 'POST'])
 @login_required
@@ -148,15 +176,22 @@ def create_task(project_id):
         return redirect(url_for('projects.project_detail', project_id=project.id))
 
     if request.method == 'POST':
-        title = request.form['title']
-        description = request.form.get('description', '')
-        status = request.form.get('status', 'Новая')
+        title = normalize_spaces(request.form.get('title', ''))
+        description = normalize_spaces(request.form.get('description', ''))
+        status = (request.form.get('status') or 'Новая').strip()
         priority = request.form.get('priority', 2)
-        due_date_str = request.form.get('due_date')
+        due_date_str = (request.form.get('due_date') or '').strip()
         estimated_hours = request.form.get('estimated_hours')
-        assignee_ids = request.form.getlist('assignee_ids')   # ИЗМЕНЕНО: список чекбоксов
+        assignee_ids = request.form.getlist('assignee_ids')
 
-        errors = validate_task_data(title, description)
+        errors = validate_task_data(
+            title=title,
+            description=description,
+            status=status,
+            priority=priority,
+            due_date_str=due_date_str,
+            estimated_hours=estimated_hours,
+        )
         if errors:
             flash(list(errors.values())[0], 'error')
             return redirect(url_for('projects.create_task', project_id=project.id))
@@ -169,7 +204,7 @@ def create_task(project_id):
             priority=priority,
             due_date_str=due_date_str,
             estimated_hours=estimated_hours,
-            assignee_ids=assignee_ids                          # ИЗМЕНЕНО
+            assignee_ids=assignee_ids,
         )
 
         flash(f'Задача "{title}" успешно добавлена!', 'success')
@@ -177,6 +212,7 @@ def create_task(project_id):
 
     members = ProjectMember.query.filter_by(project_id=project.id).all()
     return render_template('task_form.html', nav_items=NAV_ITEMS, active='projects', project=project, members=members)
+
 
 @projects_bp.route('/tasks/<int:task_id>/edit', methods=['GET', 'POST'])
 @login_required
@@ -189,31 +225,49 @@ def edit_task(task_id):
         return redirect(url_for('projects.project_detail', project_id=project.id))
 
     if request.method == 'POST':
-        title = request.form['title']
-        description = request.form.get('description', '')
-        errors = validate_task_data(title, description)
+        title = normalize_spaces(request.form.get('title', ''))
+        description = normalize_spaces(request.form.get('description', ''))
+        status = (request.form.get('status') or task.status).strip()
+        priority = request.form.get('priority', 2)
+        due_date_str = (request.form.get('due_date') or '').strip()
+        estimated_hours = request.form.get('estimated_hours')
+
+        errors = validate_task_data(
+            title=title,
+            description=description,
+            status=status,
+            priority=priority,
+            due_date_str=due_date_str,
+            estimated_hours=estimated_hours,
+        )
         if errors:
             flash(list(errors.values())[0], 'error')
             return redirect(url_for('projects.edit_task', task_id=task.id))
 
         update_task(
             task,
-            title=title.strip(),
-            description=description.strip(),
-            status=request.form.get('status', task.status),
-            priority=request.form.get('priority', 2),
-            due_date_str=request.form.get('due_date'),
-            estimated_hours=request.form.get('estimated_hours'),
-            assignee_ids=request.form.getlist('assignee_ids')
+            title=title,
+            description=description,
+            status=status,
+            priority=priority,
+            due_date_str=due_date_str,
+            estimated_hours=estimated_hours,
+            assignee_ids=request.form.getlist('assignee_ids'),
         )
         flash('Задача обновлена.', 'success')
         return redirect(url_for('projects.project_detail', project_id=project.id))
 
     members = ProjectMember.query.filter_by(project_id=project.id).all()
     assigned_ids = {a.user_id for a in task.assignees}
-    return render_template('task_form.html', nav_items=NAV_ITEMS, active='projects',
-                           project=project, members=members,
-                           task=task, assigned_ids=assigned_ids)
+    return render_template(
+        'task_form.html',
+        nav_items=NAV_ITEMS,
+        active='projects',
+        project=project,
+        members=members,
+        task=task,
+        assigned_ids=assigned_ids,
+    )
 
 
 @projects_bp.route('/tasks/<int:task_id>/delete', methods=['POST'])
@@ -244,15 +298,15 @@ def change_task_status(task_id):
         flash('Менять статус может владелец или исполнитель задачи.', 'error')
         return redirect(url_for('projects.project_detail', project_id=task.project_id))
 
-    new_status = request.form.get('status')
-    if not set_task_status(task, new_status):
+    new_status = (request.form.get('status') or '').strip()
+    if new_status not in STATUSES or not set_task_status(task, new_status):
         flash('Недопустимый статус.', 'error')
 
-    # next нужен, чтобы позже вернуться на «Мои задачи», а не в проект
     next_url = request.form.get('next', '')
     if next_url.startswith('/') and not next_url.startswith('//'):
         return redirect(next_url)
     return redirect(url_for('projects.project_detail', project_id=task.project_id))
+
 
 @projects_bp.route('/<int:project_id>/members/<int:user_id>/remove', methods=['POST'])
 @login_required
