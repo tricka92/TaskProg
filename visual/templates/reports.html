@@ -66,8 +66,8 @@
       {% if logs %}
         <ul class="link-list">
           {% for item in logs %}
-            <li style="justify-content: space-between; flex-wrap: wrap;">
-              <div>
+            <li style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
+              <div style="flex: 1 1 320px; min-width: 240px;">
                 <strong>{{ report_types.get(item.report_type, item.report_type) }}</strong>
                 <span class="status">{{ item.file_format|upper }}</span>
                 {% if item.project %}
@@ -82,7 +82,16 @@
                   Создан: {{ item.created_at.strftime('%d.%m.%Y %H:%M') if item.created_at else '—' }}
                 </div>
               </div>
-              <a class="btn btn-small" href="{{ url_for('reports.download_report_log', report_id=item.id) }}">Скачать</a>
+
+              <div style="display: flex; align-items: center; gap: 10px; margin-left: auto; flex-shrink: 0;">
+                <a class="btn btn-small"
+                   style="min-width: 96px; text-align: center;"
+                   href="{{ url_for('reports.download_report_log', report_id=item.id) }}">Скачать</a>
+                <a class="btn btn-small"
+                   style="min-width: 126px; text-align: center;"
+                   href="{{ url_for('reports.print_report_page', report_type=item.report_type, project_id=item.project_id or '', period_from=item.period_from.strftime('%Y-%m-%d') if item.period_from else '', period_to=item.period_to.strftime('%Y-%m-%d') if item.period_to else '', autoprint=1) }}"
+                   target="_blank">Печать сводки</a>
+              </div>
             </li>
           {% endfor %}
         </ul>
