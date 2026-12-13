@@ -1,101 +1,94 @@
 {% extends "base.html" %}
-
-{% block title %}Моя панель{% endblock %}
-
+{% block title %}{{ t('dashboard.title') }}{% endblock %}
 {% block content %}
-
   <section class="hero">
     <div>
       <h1>{{ greeting }}, {{ user_name }}!</h1>
-      <p class="muted">Сегодня {{ today_str|dmy }}</p>
+      <p class="muted">{{ t('dashboard.today_prefix') }} {{ fmt_date(today_str) }}</p>
     </div>
     <div class="actions">
-      <a class="btn btn-primary" href="{{ url_for('projects.create_project') }}">+ Проект</a>
-
-      <a class="btn" href="{{ url_for('reports.reports_page') }}">Отчёт</a>
+      <a class="btn btn-primary" href="{{ url_for('projects.create_project') }}">{{ t('dashboard.add_project') }}</a>
+      <a class="btn" href="{{ url_for('reports.reports_page') }}">{{ t('dashboard.report_btn') }}</a>
     </div>
   </section>
 
   {% if not has_projects %}
     <div class="welcome-banner">
       <div>
-        <h3>Добро пожаловать в TaskProg!</h3>
-        <p>Начните с создания первого проекта.</p>
+        <h3>{{ t('dashboard.welcome_title') }}</h3>
+        <p>{{ t('dashboard.welcome_desc') }}</p>
       </div>
-      <a href="{{ url_for('projects.create_project') }}" class="btn btn-primary">Создать проект</a>
+      <a href="{{ url_for('projects.create_project') }}" class="btn btn-primary">{{ t('dashboard.create_first_project') }}</a>
     </div>
   {% endif %}
 
   <section class="stats">
     <div class="card stat cat-1">
-      <span class="stat-value">{{ stats.total }}</span>
-      <span class="stat-label">всего задач</span>
+      <span class="stat-value">{{ fmt_num(stats.total, decimals=0) }}</span>
+      <span class="stat-label">{{ t('dashboard.stat_total') }}</span>
     </div>
     <div class="card stat cat-2">
-      <span class="stat-value">{{ stats.done }}</span>
-      <span class="stat-label">выполнено</span>
+      <span class="stat-value">{{ fmt_num(stats.done, decimals=0) }}</span>
+      <span class="stat-label">{{ t('dashboard.stat_done') }}</span>
     </div>
     <div class="card stat cat-5">
-      <span class="stat-value">{{ stats.overdue }}</span>
-      <span class="stat-label">просрочено</span>
+      <span class="stat-value">{{ fmt_num(stats.overdue, decimals=0) }}</span>
+      <span class="stat-label">{{ t('dashboard.stat_overdue') }}</span>
     </div>
     <div class="card stat cat-4">
-      <span class="stat-value">{{ stats.today }}</span>
-      <span class="stat-label">в плане на сегодня</span>
+      <span class="stat-value">{{ fmt_num(stats.today, decimals=0) }}</span>
+      <span class="stat-label">{{ t('dashboard.stat_today') }}</span>
     </div>
   </section>
 
   <div class="layout">
     <div class="column">
-
       <section class="card">
         <div class="card-head">
-          <h2>План: {{ day_title }}</h2>
+          <h2>{{ t('dashboard.plan_prefix') }} {{ day_title }}</h2>
           <div class="day-nav">
             {% if prev_offset is not none %}
-              <a class="btn btn-small" href="{{ url_for('dashboard', d=prev_offset) }}" title="Предыдущий день">←</a>
+              <a class="btn btn-small" href="{{ url_for('dashboard', d=prev_offset) }}" title="{{ t('common.prev_day') }}">←</a>
             {% else %}
               <span class="btn btn-small btn-disabled">←</span>
             {% endif %}
             {% if day_offset != 0 %}
-              <a class="btn btn-small" href="{{ url_for('dashboard') }}">Сегодня</a>
+              <a class="btn btn-small" href="{{ url_for('dashboard') }}">{{ t('common.today') }}</a>
             {% endif %}
             {% if next_offset is not none %}
-              <a class="btn btn-small" href="{{ url_for('dashboard', d=next_offset) }}" title="Следующий день">→</a>
+              <a class="btn btn-small" href="{{ url_for('dashboard', d=next_offset) }}" title="{{ t('common.next_day') }}">→</a>
             {% else %}
               <span class="btn btn-small btn-disabled">→</span>
             {% endif %}
           </div>
         </div>
         <div class="card-body">
-          <p class="muted">{{ day_date|dmy }} · задач {{ day_items|length }} из {{ max_tasks }} · {{ day_hours }} из {{ max_hours|int }} ч</p>
+          <p class="muted">
+            {{ fmt_date(day_date) }} · {{ t('dashboard.plan_tasks') }} {{ fmt_num(day_items|length, decimals=0) }} {{ t('common.of') }} {{ fmt_num(max_tasks, decimals=0) }} · {{ fmt_num(day_hours) }} {{ t('common.of') }} {{ fmt_num(max_hours, decimals=0) }} {{ t('common.hours_short') }}
+          </p>
           <ul class="task-list">
             {% if day_items %}
               {% for item in day_items %}
-                {% set t = item.task %}
+                {% set task_obj = item.task %}
                 <li>
-                  <form method="POST" action="{{ url_for('projects.change_task_status', task_id=t.id) }}">
+                  <form method="POST" action="{{ url_for('projects.change_task_status', task_id=task_obj.id) }}">
                     <input type="hidden" name="status" value="Готово">
                     <input type="hidden" name="next" value="{{ url_for('dashboard', d=day_offset) }}">
-                    <input type="checkbox" title="Отметить выполненной" onchange="this.form.submit()">
+                    <input type="checkbox" title="{{ t('dashboard.mark_done') }}" onchange="this.form.submit()">
                   </form>
                   <label>
-                    <span class="tag {{ t.project.color_class or 'cat-1' }}">{{ t.project.name }}</span>
-                    {{ t.title }}
+                    {% if task_obj.project %}
+                      <span class="tag {{ task_obj.project.color }}">{{ task_obj.project.name }}</span>
+                    {% endif %}
+                    <a href="{{ url_for('projects.project_detail', project_id=task_obj.project_id) }}">{{ task_obj.title }}</a>
                   </label>
-                  <span class="task-meta muted">
-                    {% if item.is_part %}<span class="status status-new">часть</span>{% endif %}
-                    {% if item.is_late %}<span class="badge badge-danger">позже срока</span>{% endif %}
-                    {{ item.hours }} ч{% if t.due_date %} · до {{ t.due_date|dmy }}{% endif %}
-                  </span>
+                  {% if task_obj.due_date %}
+                    <span class="muted">{{ fmt_date(task_obj.due_date) }}</span>
+                  {% endif %}
                 </li>
               {% endfor %}
             {% else %}
-              <li class="empty">
-                {% if not has_projects %}Сначала создайте проект, потом добавьте в него задачи.
-                {% elif not has_active_tasks %}Активных задач нет.
-                {% else %}На этот день ничего не запланировано.{% endif %}
-              </li>
+              <li class="empty">{{ t('tasks.no_active') }}</li>
             {% endif %}
           </ul>
         </div>
@@ -103,8 +96,8 @@
 
       <section class="card">
         <div class="card-head">
-          <h2>Мои проекты</h2>
-          <a href="{{ url_for('projects.list_projects') }}">Все проекты →</a>
+          <h2>{{ t('dashboard.my_projects') }}</h2>
+          <a href="{{ url_for('projects.list_projects') }}">{{ t('dashboard.all_projects') }}</a>
         </div>
         <div class="card-body">
           <ul class="progress-list">
@@ -113,12 +106,12 @@
                 <li>
                   <span class="tag {{ p.color }}">{{ p.name }}</span>
                   <progress value="{{ p.done }}" max="{{ p.total }}"></progress>
-                  <span class="muted">{{ p.done }} из {{ p.total }} ({{ p.role }})</span>
+                  <span class="muted">{{ fmt_num(p.done, decimals=0) }} {{ t('common.of') }} {{ fmt_num(p.total, decimals=0) }} ({{ p.role }})</span>
                 </li>
               {% endfor %}
             {% else %}
               <li class="empty">
-                У вас пока нет проектов. <a href="{{ url_for('projects.create_project') }}">Создать проект</a> или <a href="#">Присоединиться к проекту</a>.
+                {{ t('dashboard.no_projects') }} <a href="{{ url_for('projects.create_project') }}">{{ t('dashboard.create_project_link') }}</a> {{ t('common.of') }} <a href="#">{{ t('dashboard.join_project_link') }}</a>.
               </li>
             {% endif %}
           </ul>
@@ -129,16 +122,16 @@
     <div class="column">
       <section class="card">
         <div class="card-head">
-          <h2>Ближайшие сроки сдачи</h2>
+          <h2>{{ t('dashboard.upcoming_deadlines') }}</h2>
         </div>
         <div class="card-body">
           <ul class="deadline-list">
             {% if upcoming_tasks %}
               {% for task in upcoming_tasks %}
-                <li><strong>{{ task.due_date|dmy }}</strong> {{ task.title }}</li>
+                <li><strong>{{ fmt_date(task.due_date) }}</strong> {{ task.title }}</li>
               {% endfor %}
             {% else %}
-              <li class="empty">Ближайших сроков нет.</li>
+              <li class="empty">{{ t('dashboard.no_deadlines') }}</li>
             {% endif %}
           </ul>
         </div>
@@ -146,21 +139,20 @@
 
       <section class="card">
         <div class="card-head">
-          <h2>Отчёты</h2>
-          <a href="{{ url_for('reports.reports_page') }}">Все отчёты →</a>
+          <h2>{{ t('nav.reports') }}</h2>
+          <a href="{{ url_for('reports.reports_page') }}">{{ t('dashboard.all_reports') }}</a>
         </div>
         <div class="card-body">
           {% if has_projects %}
             <ul class="link-list">
-              <li><a href="{{ url_for('reports.reports_page') }}">Отчёт по проекту</a></li>
-              <li><a href="{{ url_for('reports.reports_page') }}">Отчёт по моим задачам</a></li>
+              <li><a href="{{ url_for('reports.reports_page') }}">{{ t('dashboard.report_project') }}</a></li>
+              <li><a href="{{ url_for('reports.reports_page') }}">{{ t('dashboard.report_my_tasks') }}</a></li>
             </ul>
           {% else %}
-            <p class="muted">Отчёты появятся, когда в ваших проектах будут задачи.</p>
+            <p class="muted">{{ t('dashboard.no_reports_hint') }}</p>
           {% endif %}
         </div>
       </section>
     </div>
   </div>
-
 {% endblock %}

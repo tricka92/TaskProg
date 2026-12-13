@@ -1,12 +1,10 @@
 {% extends "base.html" %}
-
 {% block title %}{{ title }}{% endblock %}
-
 {% block content %}
 <section class="card stub">
   <h1>{{ title }}</h1>
-  <p class="muted">Страница в разработке.</p>
+  <p class="muted">{{ t('stub.in_progress') }}</p>
   <p>{{ description }}</p>
-  <a class="btn" href="{{ url_for('index') }}">← На главную</a>
+  <a class="btn" href="{{ url_for('index') }}">{{ t('stub.back_home') }}</a>
 </section>
 {% endblock %}

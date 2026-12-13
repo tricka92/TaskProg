@@ -1,52 +1,49 @@
 {% extends "base.html" %}
-
 {% block title %}{{ project.name }}{% endblock %}
-
 {% block content %}
   {% set is_owner = project.owner_id == session.get('user_id') %}
-
   <div class="card project-header {{ project.color_class }}">
     <div>
       <h1>{{ project.name }}</h1>
-      <p class="muted">{{ project.description or 'Описание отсутствует' }}</p>
+      <p class="muted">{{ project.description or t('common.no_description') }}</p>
       <p class="project-meta muted">
-        <span><strong>Создатель:</strong> {{ project.owner.display_name }} (владелец)</span>
-        <span><strong>Срок:</strong> {{ project.deadline or 'Не указан' }}</span>
+        <span><strong>{{ t('projects.creator') }}</strong> {{ project.owner.display_name or project.owner.username }} ({{ t('projects.role_owner') }})</span>
+        <span><strong>{{ t('projects.deadline') }}</strong> {{ fmt_date(project.deadline) if project.deadline else t('common.none') }}</span>
       </p>
     </div>
     <div class="actions">
       {% if is_owner %}
-        <a class="btn" href="{{ url_for('projects.edit_project', project_id=project.id) }}">Редактировать</a>
+        <a class="btn" href="{{ url_for('projects.edit_project', project_id=project.id) }}">{{ t('common.edit') }}</a>
         <button type="button" class="btn"
-                onclick="if(confirm('Вы уверены, что хотите удалить проект?')) document.getElementById('delForm').submit();">
-          Удалить
+                onclick="if(confirm({{ t('projects.confirm_delete_project')|tojson }})) document.getElementById('delForm').submit();">
+          {{ t('common.delete') }}
         </button>
         <form id="delForm" method="POST" action="{{ url_for('projects.delete_project', project_id=project.id) }}" style="display: none;"></form>
       {% endif %}
-      <a class="btn" href="{{ url_for('projects.list_projects') }}">← Все проекты</a>
+      <a class="btn" href="{{ url_for('projects.list_projects') }}">{{ t('projects.back_all') }}</a>
     </div>
   </div>
 
   <section class="card section">
     <div class="card-head">
-      <h2>Участники проекта</h2>
+      <h2>{{ t('projects.members_heading') }}</h2>
       {% if is_owner %}
-        <button type="button" class="btn btn-icon" title="Добавить участника" onclick="document.getElementById('addMemberModal').style.display='flex'">+</button>
+        <button type="button" class="btn btn-icon" title="{{ t('projects.add_member_title') }}" onclick="document.getElementById('addMemberModal').style.display='flex'">+</button>
       {% endif %}
     </div>
     <div class="card-body">
       <ul class="member-list">
         {% for m in members %}
           <li class="member">
-            <span class="avatar">{{ (m.user.display_name or '?')[:1]|upper }}</span>
-            {{ m.user.display_name }}
-            {% if m.role == 'владелец' %}<small><strong>владелец</strong></small>{% else %}<small>участник</small>{% endif %}
+            <span class="avatar">{{ (m.user.display_name or m.user.username or '?')[:1]|upper }}</span>
+            {{ m.user.display_name or m.user.username }}
+            {% if m.role == 'владелец' %}<small><strong>{{ t('projects.role_owner') }}</strong></small>{% else %}<small>{{ t('projects.role_member') }}</small>{% endif %}
             {% if is_owner and m.user_id != project.owner_id %}
               <form method="POST"
                     action="{{ url_for('projects.remove_member_route', project_id=project.id, user_id=m.user_id) }}"
                     style="display:inline; margin:0;"
-                    onsubmit="return confirm('Удалить участника из проекта?');">
-                <button type="submit" class="btn btn-small">Удалить</button>
+                    onsubmit="return confirm({{ t('projects.confirm_remove_member')|tojson }});">
+                <button type="submit" class="btn btn-small">{{ t('common.delete') }}</button>
               </form>
             {% endif %}
           </li>
@@ -57,79 +54,55 @@
 
   <section class="card section">
     <div class="card-head">
-      <h2>Задачи проекта</h2>
+      <h2>{{ t('projects.tasks_heading') }}</h2>
       {% if is_owner %}
-        <a href="{{ url_for('projects.create_task', project_id=project.id) }}" class="btn btn-primary btn-small">+ Добавить задачу</a>
+        <a href="{{ url_for('projects.create_task', project_id=project.id) }}" class="btn btn-primary btn-small">{{ t('projects.add_task_btn') }}</a>
       {% endif %}
     </div>
     <div class="card-body">
       {% if tasks %}
         <ul class="task-list">
-          {% for t in tasks %}
-            {% set is_checked = 'checked' if t.status == 'Готово' else '' %}
-            {% set assignee_ids = t.assignees | map(attribute='user_id') | list %}
+          {% for task_item in tasks %}
+            {% set is_checked = 'checked' if task_item.status == 'Готово' else '' %}
+            {% set assignee_ids = task_item.assignees | map(attribute='user_id') | list %}
             {% set can_change = is_owner or (session.get('user_id') in assignee_ids) %}
-            {% set prio = {1: 'Низкий', 2: 'Средний', 3: 'Высокий'}.get(t.priority) %}
-            {% set status_class = {'Новая': 'status-new', 'В работе': 'status-progress', 'На проверке': 'status-review', 'Готово': 'status-done'}.get(t.status, 'status-new') %}
-            <li class="task-row{% if t.status == 'Готово' %} task-done{% endif %}">
-              <input type="checkbox" disabled {{ is_checked }}>
-              <label>{{ t.title }}</label>
-              <span class="muted" style="font-size: 13px;">
-                {% if t.assignees %}
-                  {% for a in t.assignees %}{{ a.user.display_name or a.user.username }}{% if not loop.last %}, {% endif %}{% endfor %}
-                {% elif project.owner %}
-                  {{ project.owner.display_name or project.owner.username }}
-                {% endif %}
-              </span>
-              <span class="priority{% if prio %} prio-{{ t.priority }}{% endif %}">{{ prio or '' }}</span>
-
+            <li class="task-row {% if task_item.status == 'Готово' %}task-done{% endif %}">
               {% if can_change %}
-                <form method="POST" action="{{ url_for('projects.change_task_status', task_id=t.id) }}" style="margin: 0;">
+                <form method="POST" action="{{ url_for('projects.change_task_status', task_id=task_item.id) }}" style="margin: 0;">
+                  <input type="hidden" name="status" value="Готово">
+                  <input type="hidden" name="next" value="{{ url_for('projects.project_detail', project_id=project.id) }}">
+                  <input type="checkbox" title="{{ t('dashboard.mark_done') }}" {{ is_checked }} onchange="this.form.submit()">
+                </form>
+              {% endif %}
+              <label>
+                <span>{{ task_item.title }}</span>
+              </label>
+              {% if can_change %}
+                <form method="POST" action="{{ url_for('projects.change_task_status', task_id=task_item.id) }}" style="margin: 0;">
+                  <input type="hidden" name="next" value="{{ url_for('projects.project_detail', project_id=project.id) }}">
                   <select class="input" name="status" style="width: auto; padding: 4px 8px;" onchange="this.form.submit()">
-                    {% for s in ['Новая', 'В работе', 'На проверке', 'Готово'] %}
-                      {% set sel = 'selected' if s == t.status else '' %}
-                      <option value="{{ s }}" {{ sel }}>{{ s }}</option>
+                    {% for s, skey in [('Новая', 'tasks.status_new'), ('В работе', 'tasks.status_in_progress'), ('На проверке', 'tasks.status_review'), ('Готово', 'tasks.status_done')] %}
+                      {% set sel = 'selected' if s == task_item.status else '' %}
+                      <option value="{{ s }}" {{ sel }}>{{ t(skey) }}</option>
                     {% endfor %}
                   </select>
                 </form>
               {% else %}
-                <span class="status {{ status_class }}">{{ t.status }}</span>
+                <span class="status">{{ task_item.status }}</span>
               {% endif %}
-
-              <span class="muted">{{ t.due_date or '' }}</span>
-
+              <span class="muted">{{ fmt_date(task_item.due_date) if task_item.due_date else '' }}</span>
               {% if is_owner %}
-                <a class="btn btn-small" href="{{ url_for('projects.edit_task', task_id=t.id) }}">Изменить</a>
-                <form method="POST" action="{{ url_for('projects.delete_task_route', task_id=t.id) }}"
-                      style="margin: 0;" onsubmit="return confirm('Удалить задачу?');">
-                  <button type="submit" class="btn btn-small">Удалить</button>
+                <a class="btn btn-small" href="{{ url_for('projects.edit_task', task_id=task_item.id) }}">{{ t('common.edit') }}</a>
+                <form method="POST" action="{{ url_for('projects.delete_task_route', task_id=task_item.id) }}" style="display:inline; margin:0;">
+                  <button type="submit" class="btn btn-small">{{ t('common.delete') }}</button>
                 </form>
               {% endif %}
             </li>
           {% endfor %}
         </ul>
       {% else %}
-        <div class="empty-state">
-          <p>В этом проекте пока нет задач.</p>
-          {% if is_owner %}<p>Нажмите «+ Добавить задачу», чтобы создать первую.</p>{% endif %}
-        </div>
+        <p class="muted">{{ t('projects.no_tasks') }}</p>
       {% endif %}
     </div>
   </section>
-
-  <div id="addMemberModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(9,30,66,0.5); z-index: 1000; align-items: center; justify-content: center;">
-    <div class="card" style="width: 400px; padding: 24px;">
-      <h2 style="margin-bottom: 16px;">Добавить участника</h2>
-      <form method="POST" action="{{ url_for('projects.add_member', project_id=project.id) }}">
-        <div class="form-group">
-          <label for="username">Никнейм пользователя (латиница)</label>
-          <input class="input" type="text" id="username" name="username" placeholder="Например: ivan_ivanov" required>
-        </div>
-        <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px;">
-          <button type="button" class="btn" onclick="document.getElementById('addMemberModal').style.display='none'">Отмена</button>
-          <button type="submit" class="btn btn-primary">Добавить</button>
-        </div>
-      </form>
-    </div>
-  </div>
 {% endblock %}

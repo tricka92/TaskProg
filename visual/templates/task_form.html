@@ -1,64 +1,60 @@
 {% extends "base.html" %}
-{% block title %}{{ 'Редактировать задачу' if task else 'Новая задача' }}{% endblock %}
-
+{% block title %}{{ t('tasks.edit_title') if task else t('tasks.new_title') }}{% endblock %}
 {% block content %}
 {% set cur_status = task.status if task else 'Новая' %}
 {% set cur_priority = task.priority if task else 2 %}
 <div class="card form-card">
   <h2>
-    {% if task %}Редактировать задачу{% else %}Добавить задачу в проект "{{ project.name }}"{% endif %}
+    {% if task %}
+      {{ t('tasks.edit_title') }}
+    {% else %}
+      {{ t('tasks.add_to_project', name=project.name) }}
+    {% endif %}
   </h2>
-
   <form method="POST">
     <div class="form-group">
-      <label for="title">Название задачи (обязательно)</label>
+      <label for="title">{{ t('tasks.title_label') }}</label>
       <input class="input" type="text" id="title" name="title" required minlength="3"
-             value="{{ task.title if task else '' }}" placeholder="Например: Написать введение">
+             value="{{ task.title if task else '' }}" placeholder="{{ t('tasks.title_placeholder') }}">
     </div>
-
     <div class="form-group">
-      <label for="description">Описание / Суть задачи (обязательно)</label>
+      <label for="description">{{ t('tasks.desc_label') }}</label>
       <textarea class="input" id="description" name="description" rows="4" required
-                placeholder="Что конкретно нужно сделать?">{{ task.description if task and task.description else '' }}</textarea>
+                placeholder="{{ t('tasks.desc_placeholder') }}">{{ task.description if task and task.description else '' }}</textarea>
     </div>
-
     <div class="form-group">
-      <label for="status">Статус</label>
+      <label for="status">{{ t('tasks.status_label') }}</label>
       <select class="input" id="status" name="status">
-        {% for s in ['Новая', 'В работе', 'На проверке', 'Готово'] %}
+        {% for s, skey in [('Новая', 'tasks.status_new'), ('В работе', 'tasks.status_in_progress'), ('На проверке', 'tasks.status_review'), ('Готово', 'tasks.status_done')] %}
           {% set sel = 'selected' if s == cur_status else '' %}
-          <option value="{{ s }}" {{ sel }}>{{ s }}</option>
+          <option value="{{ s }}" {{ sel }}>{{ t(skey) }}</option>
         {% endfor %}
       </select>
     </div>
-
     <div class="form-group">
-      <label for="priority">Приоритет</label>
+      <label for="priority">{{ t('tasks.priority_label') }}</label>
       <select class="input" id="priority" name="priority">
-        {% for value, label in [(1, 'Низкий'), (2, 'Средний'), (3, 'Высокий')] %}
+        {% for value, pkey in [(1, 'tasks.priority_low'), (2, 'tasks.priority_medium'), (3, 'tasks.priority_high')] %}
           {% set sel = 'selected' if value == cur_priority else '' %}
-          <option value="{{ value }}" {{ sel }}>{{ label }}</option>
+          <option value="{{ value }}" {{ sel }}>{{ t(pkey) }}</option>
         {% endfor %}
       </select>
     </div>
-
     <div class="form-group">
-      <label for="due_date">Срок сдачи</label>
+      <label for="due_date">{{ t('tasks.due_label') }}</label>
       <input class="input" type="date" id="due_date" name="due_date"
              value="{{ task.due_date if task and task.due_date else '' }}">
     </div>
-
     <div class="form-group">
-      <label for="estimated_hours">Оценка времени (в часах)</label>
+      <label for="estimated_hours">{{ t('tasks.hours_label') }}</label>
       <input class="input" type="number" step="0.5" id="estimated_hours" name="estimated_hours"
              value="{{ task.estimated_hours if task and task.estimated_hours else '' }}"
-             placeholder="Например: 2.5">
+             placeholder="{{ t('tasks.hours_placeholder') }}">
     </div>
-
     <div class="form-group">
-      <label>Исполнители</label>
+      <label>{{ t('tasks.assignees_label') }}</label>
       <p class="muted" style="font-size: 12px; margin-bottom: 8px;">
-        Если ни один исполнитель не выбран, задача закрепляется за владельцем проекта.
+        {{ t('tasks.assignees_hint') }}
       </p>
       {% for m in members %}
         {% if task %}
@@ -72,9 +68,8 @@
         </label>
       {% endfor %}
     </div>
-
     <button type="submit" class="btn btn-primary btn-block">
-      {{ 'Сохранить изменения' if task else 'Создать задачу' }}
+      {{ t('common.save_changes') if task else t('tasks.create_btn') }}
     </button>
   </form>
 </div>

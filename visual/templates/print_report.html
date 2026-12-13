@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Печать отчёта{% endblock %}
+{% block title %}{{ t('print.page_title') }}{% endblock %}
 {% block content %}
   <section class="card">
     <div class="card-head" style="justify-content: space-between; align-items: center;">
@@ -8,16 +8,15 @@
         <p class="muted">{{ payload.subtitle }}</p>
         {% if period_from or period_to %}
           <p class="muted">
-            Период: {{ period_from|dmy if period_from else 'начала' }} — {{ period_to|dmy if period_to else 'текущего момента' }}
+            {{ t('print.period_label') }} {{ fmt_date(period_from) if period_from else t('print.from_start') }} — {{ fmt_date(period_to) if period_to else t('print.to_now') }}
           </p>
         {% endif %}
       </div>
       <div class="actions no-print" style="display: flex; gap: 8px;">
-        <button type="button" class="btn btn-primary" onclick="window.print()">Печать / Сохранить PDF</button>
-        <a class="btn" href="{{ url_for('reports.reports_page') }}">← Назад к отчётам</a>
+        <button type="button" class="btn btn-primary" onclick="window.print()">{{ t('print.btn') }}</button>
+        <a class="btn" href="{{ url_for('reports.reports_page') }}">{{ t('print.back_reports') }}</a>
       </div>
     </div>
-
     <div class="card-body">
       {% if payload.metrics %}
         <div style="display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px;">
@@ -29,7 +28,6 @@
           {% endfor %}
         </div>
       {% endif %}
-
       {% if payload.headers %}
         <table class="table" style="width: 100%; border-collapse: collapse;">
           <thead>
@@ -48,7 +46,7 @@
               </tr>
             {% else %}
               <tr>
-                <td colspan="{{ payload.headers|length }}" class="muted" style="padding: 12px;">Нет данных за выбранный период.</td>
+                <td colspan="{{ payload.headers|length }}" class="muted" style="padding: 12px;">{{ t('print.no_data') }}</td>
               </tr>
             {% endfor %}
           </tbody>
@@ -56,7 +54,6 @@
       {% endif %}
     </div>
   </section>
-
   {% if auto_print %}
     <script>
       window.addEventListener('load', function () {
