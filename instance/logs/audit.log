@@ -2,3 +2,4 @@
 2026-12-13 17:03:03 | AUDIT | ts=2026-12-13 17:03:03 | user_id=1 | action=report_generate | status=ERROR | details=type=project, error=Для отчёта по проекту выберите проект.
 2026-12-13 17:03:14 | AUDIT | ts=2026-12-13 17:03:14 | user_id=1 | action=report_generate | status=OK | details=type=summary, format=docx, project_id=none
 2026-12-13 17:03:21 | AUDIT | ts=2026-12-13 17:03:21 | user_id=1 | action=report_print | status=OK | details=type=summary, project_id=none
+2026-12-13 18:55:12 | AUDIT | ts=2026-12-13 18:55:12 | user_id=1 | action=report_print | status=OK | details=type=summary, project_id=none
