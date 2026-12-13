@@ -1,21 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Отчёты{% endblock %}
+{% block title %}{{ t('nav.reports') }}{% endblock %}
 {% block content %}
   <section class="hero">
     <div>
-      <h1>Отчёты</h1>
-      <p class="muted">Формирование выгрузок в Word, Excel и PDF и журнал сформированных отчётов</p>
+      <h1>{{ t('nav.reports') }}</h1>
+      <p class="muted">{{ t('reports.subtitle') }}</p>
     </div>
   </section>
 
   <section class="card">
     <div class="card-head">
-      <h2>Новый отчёт</h2>
+      <h2>{{ t('reports.new_heading') }}</h2>
     </div>
     <div class="card-body">
       <form method="POST" action="{{ url_for('reports.generate_report_route') }}">
         <div class="form-group">
-          <label for="report_type">Тип отчёта</label>
+          <label for="report_type">{{ t('reports.type_label') }}</label>
           <select class="input" id="report_type" name="report_type" required>
             {% for key, label in report_types.items() %}
               <option value="{{ key }}">{{ label }}</option>
@@ -24,9 +24,9 @@
         </div>
 
         <div class="form-group">
-          <label for="project_id">Проект (для отчёта по проекту)</label>
+          <label for="project_id">{{ t('reports.project_label') }}</label>
           <select class="input" id="project_id" name="project_id">
-            <option value="">— выберите проект —</option>
+            <option value="">{{ t('reports.select_project') }}</option>
             {% for p in projects %}
               <option value="{{ p.id }}">{{ p.name }}</option>
             {% endfor %}
@@ -35,17 +35,17 @@
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
           <div class="form-group">
-            <label for="period_from">Период с</label>
+            <label for="period_from">{{ t('reports.period_from') }}</label>
             <input class="input" type="date" id="period_from" name="period_from">
           </div>
           <div class="form-group">
-            <label for="period_to">Период по</label>
+            <label for="period_to">{{ t('reports.period_to') }}</label>
             <input class="input" type="date" id="period_to" name="period_to">
           </div>
         </div>
 
         <div class="form-group">
-          <label for="file_format">Формат файла</label>
+          <label for="file_format">{{ t('reports.format_label') }}</label>
           <select class="input" id="file_format" name="file_format" required>
             <option value="docx">Word (.docx)</option>
             <option value="xlsx">Excel (.xlsx)</option>
@@ -53,14 +53,14 @@
           </select>
         </div>
 
-        <button type="submit" class="btn btn-primary">Сформировать и скачать</button>
+        <button type="submit" class="btn btn-primary">{{ t('common.create') }}</button>
       </form>
     </div>
   </section>
 
   <section class="card">
     <div class="card-head">
-      <h2>История отчётов (ReportsLog)</h2>
+      <h2>{{ t('reports.history') }}</h2>
     </div>
     <div class="card-body">
       {% if logs %}
@@ -75,28 +75,28 @@
                 {% endif %}
                 {% if item.period_from or item.period_to %}
                   <span class="muted">
-                    · период: {{ item.period_from|dmy if item.period_from else '—' }} – {{ item.period_to|dmy if item.period_to else '—' }}
+                    · {{ t('reports.period') }}: {{ fmt_date(item.period_from) }} – {{ fmt_date(item.period_to) }}
                   </span>
                 {% endif %}
                 <div class="muted" style="font-size: 12px;">
-                  Создан: {{ item.created_at.strftime('%d.%m.%Y %H:%M') if item.created_at else '—' }}
+                  {{ t('reports.created_at') }}: {{ fmt_date(item.created_at) }}
                 </div>
               </div>
 
               <div style="display: flex; align-items: center; gap: 10px; margin-left: auto; flex-shrink: 0;">
                 <a class="btn btn-small"
                    style="min-width: 96px; text-align: center;"
-                   href="{{ url_for('reports.download_report_log', report_id=item.id) }}">Скачать</a>
+                   href="{{ url_for('reports.download_report_log', report_id=item.id) }}">{{ t('reports.download') }}</a>
                 <a class="btn btn-small"
                    style="min-width: 126px; text-align: center;"
                    href="{{ url_for('reports.print_report_page', report_type=item.report_type, project_id=item.project_id or '', period_from=item.period_from.strftime('%Y-%m-%d') if item.period_from else '', period_to=item.period_to.strftime('%Y-%m-%d') if item.period_to else '', autoprint=1) }}"
-                   target="_blank">Печать сводки</a>
+                   target="_blank">{{ t('reports.print_summary') }}</a>
               </div>
             </li>
           {% endfor %}
         </ul>
       {% else %}
-        <p class="muted">Отчёты ещё не формировались.</p>
+        <p class="muted">{{ t('reports.no_logs') }}</p>
       {% endif %}
     </div>
   </section>

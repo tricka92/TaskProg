@@ -1,22 +1,19 @@
 {% extends "base.html" %}
-
-{% block title %}Проекты{% endblock %}
-
+{% block title %}{{ t('projects.page_title') }}{% endblock %}
 {% block content %}
-
   <div class="hero">
     <div>
-      <h1>Мои проекты</h1>
-      <p class="muted">Все проекты, в которых вы участвуете</p>
+      <h1>{{ t('projects.heading') }}</h1>
+      <p class="muted">{{ t('projects.subtitle') }}</p>
     </div>
     <div class="actions">
-      <a class="btn btn-primary" href="{{ url_for('projects.create_project') }}">+ Создать проект</a>
+      <a class="btn btn-primary" href="{{ url_for('projects.create_project') }}">{{ t('projects.create_btn') }}</a>
     </div>
   </div>
 
   <section class="card">
     <div class="card-head">
-      <h2>Список проектов</h2>
+      <h2>{{ t('projects.list_heading') }}</h2>
     </div>
     <div class="card-body">
       {% if projects %}
@@ -25,12 +22,12 @@
             <li>
               <span class="tag {{ p.color }}">{{ p.name }}</span>
               <progress value="{{ p.done }}" max="{{ p.total }}"></progress>
-              <span class="count">{{ p.done }} из {{ p.total }}</span>
+              <span class="count">{{ fmt_num(p.done, decimals=0) }} {{ t('common.of') }} {{ fmt_num(p.total, decimals=0) }}</span>
               <span class="role muted">({{ p.role }})</span>
-              <a href="{{ url_for('projects.project_detail', project_id=p.id) }}" class="btn btn-small">Открыть</a>
+              <a href="{{ url_for('projects.project_detail', project_id=p.id) }}" class="btn btn-small">{{ t('common.open') }}</a>
               {% if p.role == 'владелец' %}
-                <button type="button" class="btn btn-small" onclick="confirmDelete({{ p.id }}, '{{ p.name }}')">Удалить</button>
-               {% else %}
+                <button type="button" class="btn btn-small" onclick="confirmDelete({{ p.id }}, {{ p.name|tojson }})">{{ t('common.delete') }}</button>
+              {% else %}
                 <span></span>
               {% endif %}
             </li>
@@ -38,23 +35,22 @@
         </ul>
       {% else %}
         <div class="empty-state">
-          <p>У вас пока нет проектов. Создайте первый!</p>
+          <p>{{ t('projects.empty') }}</p>
         </div>
       {% endif %}
     </div>
   </section>
 
-  <form id="deleteForm" method="POST" action="">
-  </form>
-
+  <form id="deleteForm" method="POST" action=""></form>
   <script>
+  const DELETE_PROJECT_MSG = {{ t('projects.confirm_delete_list', name='__NAME__')|tojson }};
   function confirmDelete(projectId, projectName) {
-      if (confirm('Вы уверены, что хотите удалить проект "' + projectName + '"?\nВсе задачи и участники будут удалены.')) {
+      const msg = DELETE_PROJECT_MSG.replace('__NAME__', projectName);
+      if (confirm(msg)) {
           var form = document.getElementById('deleteForm');
           form.action = '/projects/' + projectId + '/delete';
           form.submit();
       }
   }
   </script>
-
 {% endblock %}

@@ -1,41 +1,37 @@
 {% extends "base.html" %}
-
-{% block title %}Главная{% endblock %}
-
+{% block title %}{{ t('nav.dashboard') }}{% endblock %}
 {% block content %}
-
   <section class="hero">
     <div>
-      <h1>Добрый день!</h1>
-      <p class="muted">Воскресенье, 18 октября · семестр «Осень 2026» · данные из БД</p>
+      <h1>{{ t('index.greeting') }}</h1>
+      <p class="muted">{{ t('index.subtitle') }}</p>
     </div>
     <div class="actions">
-      <a class="btn btn-primary" href="{{ url_for('page', page='projects') }}">+ Проект</a>
-      <a class="btn btn-primary" href="{{ url_for('page', page='projects') }}">+ Задача</a>
-      <a class="btn" href="{{ url_for('export_json') }}">Скачать JSON</a>
-      <a class="btn" href="{{ url_for('page', page='templates') }}">Загрузить шаблон семестра</a>
-      <a class="btn" href="{{ url_for('page', page='plan') }}">Пересобрать план</a>
-      <a class="btn" href="{{ url_for('page', page='reports') }}">Сформировать отчёт</a>
+      <a class="btn btn-primary" href="{{ url_for('page', page='projects') }}">{{ t('dashboard.add_project') }}</a>
+      <a class="btn btn-primary" href="{{ url_for('page', page='projects') }}">{{ t('index.add_task') }}</a>
+      <a class="btn" href="{{ url_for('export_json') }}">{{ t('index.download_json') }}</a>
+      <a class="btn" href="{{ url_for('page', page='templates') }}">{{ t('index.load_template') }}</a>
+      <a class="btn" href="{{ url_for('page', page='plan') }}">{{ t('index.rebuild_plan') }}</a>
+      <a class="btn" href="{{ url_for('page', page='reports') }}">{{ t('index.make_report') }}</a>
     </div>
   </section>
 
-  <!-- Сводка (теперь данные из БД) -->
-  <section class="stats" aria-label="Сводка">
+  <section class="stats" aria-label="{{ t('nav.dashboard') }}">
     <div class="card stat cat-1">
-      <span class="stat-value">{{ stats.total }}</span>
-      <span class="stat-label">всего задач</span>
+      <span class="stat-value">{{ fmt_num(stats.total, decimals=0) }}</span>
+      <span class="stat-label">{{ t('dashboard.stat_total') }}</span>
     </div>
     <div class="card stat cat-2">
-      <span class="stat-value">{{ stats.done }}</span>
-      <span class="stat-label">выполнено</span>
+      <span class="stat-value">{{ fmt_num(stats.done, decimals=0) }}</span>
+      <span class="stat-label">{{ t('dashboard.stat_done') }}</span>
     </div>
     <div class="card stat cat-5">
-      <span class="stat-value">{{ stats.debt }}</span>
-      <span class="stat-label">в долгу</span>
+      <span class="stat-value">{{ fmt_num(stats.debt, decimals=0) }}</span>
+      <span class="stat-label">{{ t('index.stat_debt') }}</span>
     </div>
     <div class="card stat cat-4">
-      <span class="stat-value">7 <small>из 5 ч</small></span>
-      <span class="stat-label">нагрузка на сегодня</span>
+      <span class="stat-value">{{ fmt_num(7, decimals=0) }} <small>{{ t('common.of') }} {{ fmt_num(5, decimals=0) }} {{ t('common.hours_short') }}</small></span>
+      <span class="stat-label">{{ t('index.stat_load_today') }}</span>
     </div>
   </section>
 
@@ -43,26 +39,25 @@
     <div class="column">
       <section class="card">
         <div class="card-head">
-          <h2>Сегодня делаю</h2>
-          <a href="{{ url_for('page', page='today') }}">Открыть →</a>
+          <h2>{{ t('index.today_doing') }}</h2>
+          <a href="{{ url_for('page', page='today') }}">{{ t('index.open_link') }}</a>
         </div>
         <div class="card-body">
           <ul class="task-list">
-            <!-- Пока оставим заглушку, потом выведем сюда реальные задачи -->
             <li>
               <input type="checkbox" id="t1" disabled>
               <label for="t1"><span class="tag cat-2">СП</span> №6</label>
-              <span class="muted">2 ч · сдать 20.10</span>
+              <span class="muted">{{ fmt_num(2, decimals=0) }} {{ t('common.hours_short') }} · {{ t('index.due_short') }} 20.10</span>
             </li>
           </ul>
-          <p class="hint">Не успел? Отметь задачу невыполненной, и план пересоберётся.</p>
+          <p class="hint">{{ t('index.reschedule_hint') }}</p>
         </div>
       </section>
 
       <section class="card">
         <div class="card-head">
-          <h2>Проекты</h2>
-          <a href="{{ url_for('page', page='projects') }}">Все проекты →</a>
+          <h2>{{ t('welcome.feat_projects_title') }}</h2>
+          <a href="{{ url_for('page', page='projects') }}">{{ t('index.all_tasks_link') }}</a>
         </div>
         <div class="card-body">
           <ul class="progress-list">
@@ -70,7 +65,7 @@
             <li>
               <span class="tag {{ p.color }}">{{ p.name }}</span>
               <progress value="{{ p.done }}" max="{{ p.total }}"></progress>
-              <span class="muted">{{ p.done }} из {{ p.total }}</span>
+              <span class="muted">{{ fmt_num(p.done, decimals=0) }} {{ t('common.of') }} {{ fmt_num(p.total, decimals=0) }}</span>
             </li>
             {% endfor %}
           </ul>
@@ -81,8 +76,8 @@
     <div class="column">
       <section class="card">
         <div class="card-head">
-          <h2>Ближайшие сдачи</h2>
-          <a href="{{ url_for('page', page='plan') }}">План →</a>
+          <h2>{{ t('index.upcoming_short') }}</h2>
+          <a href="{{ url_for('page', page='plan') }}">{{ t('index.plan_link') }}</a>
         </div>
         <div class="card-body">
           <ul class="deadline-list">
@@ -95,10 +90,10 @@
 
       <section class="card">
         <div class="card-head">
-          <h2>Нагрузка на неделю</h2>
+          <h2>{{ t('index.week_load') }}</h2>
         </div>
         <div class="card-body">
-          <div class="bars" aria-label="Часы по дням недели, лимит 5 часов">
+          <div class="bars">
             <div class="bar"><span style="--h: 70%"></span><small>Пн</small></div>
             <div class="bar"><span style="--h: 70%"></span><small>Вт</small></div>
             <div class="bar"><span style="--h: 70%"></span><small>Ср</small></div>
@@ -107,24 +102,23 @@
             <div class="bar"><span style="--h: 0%"></span><small>Сб</small></div>
             <div class="bar bar-over"><span style="--h: 100%"></span><small>Вс</small></div>
           </div>
-          <p class="hint">Красный столбец: на этот день запланировано больше лимита.</p>
+          <p class="hint">{{ t('index.overlimit_hint') }}</p>
         </div>
       </section>
 
       <section class="card">
         <div class="card-head">
-          <h2>Отчёты</h2>
-          <a href="{{ url_for('page', page='reports') }}">Все отчёты →</a>
+          <h2>{{ t('nav.reports') }}</h2>
+          <a href="{{ url_for('page', page='reports') }}">{{ t('dashboard.all_reports') }}</a>
         </div>
         <div class="card-body">
           <ul class="link-list">
-            <li><a href="{{ url_for('page', page='reports') }}">Отчёт по проекту</a></li>
-            <li><a href="{{ url_for('page', page='reports') }}">Отчёт по долгам</a></li>
-            <li><a href="{{ url_for('page', page='reports') }}">Отчёт за период</a></li>
+            <li><a href="{{ url_for('page', page='reports') }}">{{ t('dashboard.report_project') }}</a></li>
+            <li><a href="{{ url_for('page', page='reports') }}">{{ t('index.report_debts') }}</a></li>
+            <li><a href="{{ url_for('page', page='reports') }}">{{ t('index.report_period') }}</a></li>
           </ul>
         </div>
       </section>
     </div>
   </div>
-
 {% endblock %}

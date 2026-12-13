@@ -1,36 +1,27 @@
 {% extends "base.html" %}
-
-{% block title %}{{ 'Редактировать проект' if project else 'Создать проект' }}{% endblock %}
-
+{% block title %}{{ t('projects.edit_title') if project else t('projects.create_title') }}{% endblock %}
 {% block content %}
 <div class="card form-card">
-  <h2>{{ 'Редактировать проект' if project else 'Новый проект' }}</h2>
-
+  <h2>{{ t('projects.edit_title') if project else t('projects.new_heading') }}</h2>
   <form method="POST" action="{{ url_for('projects.edit_project', project_id=project.id) if project else url_for('projects.create_project') }}">
-
     <div class="form-group">
-      <label for="name">Название проекта (обязательно)</label>
+      <label for="name">{{ t('projects.name_label') }}</label>
       <input class="input" type="text" id="name" name="name" required minlength="3" maxlength="100"
              value="{{ project.name if project else '' }}"
-             placeholder="Например: Курсовой проект по КПО">
+             placeholder="{{ t('projects.name_placeholder') }}">
     </div>
-
     <div class="form-group">
-      <label for="description">Описание (необязательно)</label>
+      <label for="description">{{ t('projects.desc_label') }}</label>
       <textarea class="input" id="description" name="description" rows="4"
-                placeholder="О чём этот проект?">{{ project.description if project else '' }}</textarea>
+                placeholder="{{ t('projects.desc_placeholder') }}">{{ project.description if project else '' }}</textarea>
     </div>
-
     <div class="form-group">
-      <label for="due_date">Срок сдачи (необязательно)</label>
+      <label for="due_date">{{ t('projects.due_label') }}</label>
       <input class="input" type="date" id="due_date" name="due_date"
              value="{{ project.deadline if project else '' }}">
     </div>
-
-
-
     <button type="submit" class="btn btn-primary btn-block">
-      {{ 'Сохранить изменения' if project else 'Создать проект' }}
+      {{ t('common.save_changes') if project else t('dashboard.create_first_project') }}
     </button>
   </form>
 </div>

@@ -1,49 +1,45 @@
 {% extends "base.html" %}
-
-{% block title %}Добро пожаловать{% endblock %}
-
+{% block title %}{{ t('welcome.title') }}{% endblock %}
 {% block content %}
-
   <section class="landing-hero">
-    <h1>Планируйте проекты и задачи в одном месте</h1>
-    <p>TaskProg помогает вести проекты, ставить задачи, назначать исполнителей и автоматически получать отчёты. Для учёбы, работы и дома: для любых совместных дел.</p>
+    <h1>{{ t('welcome.hero_title') }}</h1>
+    <p>{{ t('welcome.hero_subtitle') }}</p>
     <div class="actions">
-      <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-large">Создать аккаунт</a>
-      <a href="{{ url_for('auth.login') }}" class="btn btn-large">Войти</a>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-large">{{ t('welcome.create_account') }}</a>
+      <a href="{{ url_for('auth.login') }}" class="btn btn-large">{{ t('auth.login') }}</a>
     </div>
-    <p class="hint">Регистрация занимает меньше минуты</p>
+    <p class="hint">{{ t('welcome.hint_fast_reg') }}</p>
   </section>
 
-  <h2 class="section-title">Что умеет TaskProg</h2>
+  <h2 class="section-title">{{ t('welcome.what_can') }}</h2>
   <div class="feature-grid">
-    <div class="feature-card"><h3>Проекты</h3><p>Создавайте проекты под любые цели: от курсовой работы до ремонта квартиры.</p></div>
-    <div class="feature-card"><h3>Задачи</h3><p>Разбивайте проект на задачи со сроками, приоритетами и статусами.</p></div>
-    <div class="feature-card"><h3>Команда</h3><p>Приглашайте людей по коду доступа. Участники видят проект.</p></div>
-    <div class="feature-card"><h3>Исполнители</h3><p>Назначайте на задачу одного или нескольких участников.</p></div>
-    <div class="feature-card"><h3>Отчёты</h3><p>Получайте готовый отчёт по проекту в формате Word или Excel.</p></div>
-    <div class="feature-card"><h3>Сроки под контролем</h3><p>На главной всегда видно, что нужно сделать сегодня.</p></div>
+    <div class="feature-card"><h3>{{ t('welcome.feat_projects_title') }}</h3><p>{{ t('welcome.feat_projects_desc') }}</p></div>
+    <div class="feature-card"><h3>{{ t('welcome.feat_tasks_title') }}</h3><p>{{ t('welcome.feat_tasks_desc') }}</p></div>
+    <div class="feature-card"><h3>{{ t('welcome.feat_team_title') }}</h3><p>{{ t('welcome.feat_team_desc') }}</p></div>
+    <div class="feature-card"><h3>{{ t('welcome.feat_assignees_title') }}</h3><p>{{ t('welcome.feat_assignees_desc') }}</p></div>
+    <div class="feature-card"><h3>{{ t('welcome.feat_reports_title') }}</h3><p>{{ t('welcome.feat_reports_desc') }}</p></div>
+    <div class="feature-card"><h3>{{ t('welcome.feat_deadlines_title') }}</h3><p>{{ t('welcome.feat_deadlines_desc') }}</p></div>
   </div>
 
-  <h2 class="section-title">Как это работает</h2>
+  <h2 class="section-title">{{ t('welcome.how_title') }}</h2>
   <div class="steps">
-    <div class="step"><div class="step-num">1</div><h4>Зарегистрируйтесь</h4><p>Придумайте никнейм и пароль.</p></div>
-    <div class="step"><div class="step-num">2</div><h4>Создайте проект</h4><p>Назовите его, добавьте описание и срок.</p></div>
-    <div class="step"><div class="step-num">3</div><h4>Добавьте задачи</h4><p>Поставьте задачи и назначьте исполнителей.</p></div>
-    <div class="step"><div class="step-num">4</div><h4>Следите и отчитывайтесь</h4><p>Меняйте статусы и получайте отчёты.</p></div>
+    <div class="step"><div class="step-num">1</div><h4>{{ t('welcome.step1_title') }}</h4><p>{{ t('welcome.step1_desc') }}</p></div>
+    <div class="step"><div class="step-num">2</div><h4>{{ t('welcome.step2_title') }}</h4><p>{{ t('welcome.step2_desc') }}</p></div>
+    <div class="step"><div class="step-num">3</div><h4>{{ t('welcome.step3_title') }}</h4><p>{{ t('welcome.step3_desc') }}</p></div>
+    <div class="step"><div class="step-num">4</div><h4>{{ t('welcome.step4_title') }}</h4><p>{{ t('welcome.step4_desc') }}</p></div>
   </div>
 
   <div class="cta-block">
-    <h2>Отчёт без ручной работы</h2>
-    <p>Не собирайте отчёт вручную. TaskProg сам составит документ по проекту: название и описание, участники, список задач со сроками и исполнителями.</p>
+    <h2>{{ t('welcome.cta_title') }}</h2>
+    <p>{{ t('welcome.cta_desc') }}</p>
   </div>
 
   <div class="cta-final">
-    <h2>Начните с первого проекта</h2>
-    <p>Создайте аккаунт и добавьте свой первый проект: это займёт пару минут.</p>
+    <h2>{{ t('welcome.final_title') }}</h2>
+    <p>{{ t('welcome.final_desc') }}</p>
     <div class="actions">
-      <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-large">Создать аккаунт</a>
-      <a href="{{ url_for('auth.login') }}" class="btn btn-large">Войти</a>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-large">{{ t('welcome.create_account') }}</a>
+      <a href="{{ url_for('auth.login') }}" class="btn btn-large">{{ t('auth.login') }}</a>
     </div>
   </div>
-
 {% endblock %}

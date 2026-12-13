@@ -8,6 +8,12 @@ from functional.routes.project import projects_bp
 from functional.routes.report import reports_bp
 from functional.services.dashboard import get_dashboard_data
 from functional.utils.logger import setup_logging
+from functional.utils.i18n import (
+    normalize_lang,
+    translate,
+    format_locale_date,
+    format_locale_number,
+)
 
 app = Flask(__name__,
             template_folder='visual/templates',
@@ -23,6 +29,29 @@ app.register_blueprint(auth_bp)
 app.register_blueprint(projects_bp)
 app.register_blueprint(reports_bp)
 
+
+def get_current_lang() -> str:
+    return normalize_lang(session.get('lang'))
+
+
+@app.route('/set-lang/<lang>')
+def set_language(lang: str):
+    session['lang'] = normalize_lang(lang)
+    target = request.referrer or url_for('index')
+    if not target.startswith('/'):
+        target = url_for('index')
+    return redirect(target)
+
+
+@app.context_processor
+def inject_i18n():
+    lang = get_current_lang()
+    return {
+        'current_lang': lang,
+        't': lambda key, **kwargs: translate(key, lang=lang, **kwargs),
+        'fmt_date': lambda val: format_locale_date(val, lang=lang),
+        'fmt_num': lambda val, decimals=1: format_locale_number(val, lang=lang, decimals=decimals),
+    }
 
 @app.route('/')
 def index():

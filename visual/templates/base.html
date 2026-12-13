@@ -1,18 +1,21 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="{{ current_lang or 'ru' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}TaskProg{% endblock %}</title>
+  <title>{% block title %}{{ t('app.name') }}{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="{{ url_for('index') }}">TaskProg</a>
-    <nav class="nav" aria-label="Основное меню">
+    <a class="brand" href="{{ url_for('index') }}">{{ t('app.name') }}</a>
+    <nav class="nav" aria-label="Main navigation">
       {% if session.get('user_id') %}
         {% for item in nav_items %}
-          <a href="{{ item.url }}"{% if item.key == active %} class="active" aria-current="page"{% endif %}>{{ item.title }}</a>
+          {% set nav_key = 'nav.' ~ (item.key | replace('-', '_')) %}
+          <a href="{{ item.url }}"{% if item.key == active %} class="active" aria-current="page"{% endif %}>
+            {{ t(nav_key) if t(nav_key) != nav_key else item.title }}
+          </a>
         {% endfor %}
       {% endif %}
     </nav>
@@ -22,15 +25,17 @@
           <span class="avatar">{{ (session.get('username') or '?')[:1]|upper }}</span>
           {{ session.get('username') }}
         </span>
-        <a href="{{ url_for('auth.logout') }}" class="btn btn-small">Выйти</a>
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-small">{{ t('auth.logout') }}</a>
       {% else %}
-        <a href="{{ url_for('auth.login') }}" class="auth-link">Войти</a>
-        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-small">Регистрация</a>
+        <a href="{{ url_for('auth.login') }}" class="auth-link">{{ t('auth.login') }}</a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-small">{{ t('auth.register') }}</a>
       {% endif %}
     </div>
-    <div class="lang" aria-label="Язык интерфейса">
-      <a href="#" class="active">RU</a>
-      <a href="#">EN</a>
+    <div class="lang" aria-label="Language">
+      {% set ru_class = ' class="active"' if current_lang == 'ru' else '' %}
+      {% set en_class = ' class="active"' if current_lang == 'en' else '' %}
+      <a href="{{ url_for('set_language', lang='ru') }}"{{ ru_class|safe }}>RU</a>
+      <a href="{{ url_for('set_language', lang='en') }}"{{ en_class|safe }}>EN</a>
     </div>
   </header>
   <main class="container">
@@ -46,7 +51,7 @@
     {% block content %}{% endblock %}
   </main>
   <footer class="footer">
-    TaskProg · информационная система ведения задач и проектов · курсовой проект по КПО
+    {{ t('footer.text') }}
   </footer>
 </body>
 </html>
