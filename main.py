@@ -1,4 +1,5 @@
 from flask import Flask, render_template, session, redirect, url_for, request
+from config import AppConfig
 from database.db_config import db, get_db_uri, check_db_connection
 from functional.helpers import NAV_ITEMS, login_required
 from functional.utils.dates import format_date
@@ -15,13 +16,16 @@ from functional.utils.i18n import (
     format_locale_number,
 )
 
-app = Flask(__name__,
-            template_folder='visual/templates',
-            static_folder='visual/static')
+app = Flask(
+    __name__,
+    template_folder='visual/templates',
+    static_folder='visual/static',
+)
 
-app.secret_key = 'super_secret_key_for_taskprog_2026'
+app.secret_key = AppConfig.SECRET_KEY
 app.config['SQLALCHEMY_DATABASE_URI'] = get_db_uri()
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = AppConfig.SQLALCHEMY_TRACK_MODIFICATIONS
+
 db.init_app(app)
 app.add_template_filter(format_date, 'dmy')
 
@@ -31,7 +35,8 @@ app.register_blueprint(reports_bp)
 
 
 def get_current_lang() -> str:
-    return normalize_lang(session.get('lang'))
+    default_lang = normalize_lang(AppConfig.DEFAULT_LANGUAGE)
+    return normalize_lang(session.get('lang') or default_lang)
 
 
 @app.route('/set-lang/<lang>')
@@ -52,6 +57,7 @@ def inject_i18n():
         'fmt_date': lambda val: format_locale_date(val, lang=lang),
         'fmt_num': lambda val, decimals=1: format_locale_number(val, lang=lang, decimals=decimals),
     }
+
 
 @app.route('/')
 def index():
@@ -84,12 +90,21 @@ def my_tasks_page():
 @app.route('/settings')
 @login_required
 def settings_page():
-    return render_template('stub.html', nav_items=NAV_ITEMS, active='settings', title='Настройки', description='Настройки профиля и языка.')
+    lang = get_current_lang()
+    title = translate('nav.settings', lang=lang)
+    return render_template(
+        'stub.html',
+        nav_items=NAV_ITEMS,
+        active='settings',
+        title=title,
+        description=title,
+    )
 
-setup_logging('INFO')
+
+setup_logging(AppConfig.LOG_LEVEL)
 
 with app.app_context():
     check_db_connection()
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(host=AppConfig.HOST, port=AppConfig.PORT, debug=AppConfig.DEBUG)
