@@ -4,7 +4,7 @@
   <section class="hero">
     <div>
       <h1>Отчёты</h1>
-      <p class="muted">Формирование выгрузок в Word, Excel и PDF и журнал сформированных отчётов</p>
+      <p class="muted">Формирование выгрузок в Word, Excel и PDF, импорт задач и журнал отчётов</p>
     </div>
   </section>
 
@@ -54,6 +54,30 @@
         </div>
 
         <button type="submit" class="btn btn-primary">Сформировать и скачать</button>
+      </form>
+
+      <hr style="margin: 24px 0;">
+
+      <h3>Импорт задач из Excel (.xlsx) или Word (.docx)</h3>
+      <p class="muted">Колонки таблицы: Название, Описание, Статус, Приоритет (1–3), Срок (ГГГГ-ММ-ДД), Часы.</p>
+      <form method="POST" action="{{ url_for('reports.import_tasks_report_route') }}" enctype="multipart/form-data">
+        <div class="form-group">
+          <label for="import_project_id">Проект (вы должны быть владельцем)</label>
+          <select class="input" id="import_project_id" name="project_id" required>
+            {% for p in projects %}
+              {% if p.owner_id == session.get('user_id') %}
+                <option value="{{ p.id }}">{{ p.name }}</option>
+              {% endif %}
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="import_file">Файл (.xlsx или .docx)</label>
+          <input class="input" type="file" id="import_file" name="import_file" accept=".xlsx,.docx" required>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Импортировать задачи</button>
       </form>
     </div>
   </section>

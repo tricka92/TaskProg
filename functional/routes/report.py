@@ -11,7 +11,7 @@ from flask import (
     abort,
 )
 from database.db_config import db
-from database.models import ReportLog
+from database.models import Project, ReportLog
 from functional.helpers import login_required, NAV_ITEMS
 from functional.services.project import get_user_projects
 from functional.services.report import (
@@ -21,6 +21,7 @@ from functional.services.report import (
     generate_report_file,
     create_report_log,
     get_recent_report_logs,
+    import_tasks_from_file,
 )
 
 reports_bp = Blueprint('reports', __name__)
@@ -91,6 +92,52 @@ def generate_report_route():
 
     flash('Отчёт сформирован и сохранён в журнал.', 'success')
     return send_file(file_path, as_attachment=True, download_name=file_path.name)
+
+
+@reports_bp.route('/reports/import', methods=['POST'])
+@login_required
+def import_tasks_report_route():
+    user_id = session.get('user_id')
+    project_id_raw = request.form.get('project_id')
+    uploaded = request.files.get('import_file')
+
+    if not project_id_raw:
+        flash('Выберите проект для импорта задач.', 'error')
+        return redirect(url_for('reports.reports_page'))
+
+    try:
+        project_id_int = int(project_id_raw)
+    except (ValueError, TypeError):
+        flash('Некорректный идентификатор проекта.', 'error')
+        return redirect(url_for('reports.reports_page'))
+
+    project = db.session.get(Project, project_id_int)
+    if not project:
+        flash('Проект не найден.', 'error')
+        return redirect(url_for('reports.reports_page'))
+
+    if not uploaded or not uploaded.filename:
+        flash('Выберите файл .xlsx или .docx для загрузки.', 'error')
+        return redirect(url_for('reports.reports_page'))
+
+    try:
+        result = import_tasks_from_file(uploaded, project=project, actor_user_id=user_id)
+    except (ValueError, PermissionError) as exc:
+        flash(str(exc), 'error')
+        return redirect(url_for('reports.reports_page'))
+    except Exception as exc:
+        db.session.rollback()
+        flash(f'Ошибка при импорте файла: {exc}', 'error')
+        return redirect(url_for('reports.reports_page'))
+
+    if result['imported']:
+        flash(f"Импортировано задач: {result['imported']} (проект «{project.name}»).", 'success')
+    for err in result['errors'][:5]:
+        flash(err, 'error')
+    if not result['imported'] and not result['errors']:
+        flash('Не удалось импортировать ни одной задачи.', 'error')
+
+    return redirect(url_for('reports.reports_page'))
 
 
 @reports_bp.route('/reports/<int:report_id>/download', methods=['GET'])
