@@ -7,6 +7,7 @@ from functional.routes.auth import auth_bp
 from functional.routes.project import projects_bp
 from functional.routes.report import reports_bp
 from functional.services.dashboard import get_dashboard_data
+from functional.utils.logger import setup_logging
 
 app = Flask(__name__,
             template_folder='visual/templates',
@@ -56,6 +57,7 @@ def my_tasks_page():
 def settings_page():
     return render_template('stub.html', nav_items=NAV_ITEMS, active='settings', title='Настройки', description='Настройки профиля и языка.')
 
+setup_logging('INFO')
 
 with app.app_context():
     check_db_connection()

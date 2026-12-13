@@ -24,8 +24,10 @@ from functional.services.report import (
     get_recent_report_logs,
     import_tasks_from_file,
 )
+from functional.utils.logger import log_audit_event, get_app_logger
 
 reports_bp = Blueprint('reports', __name__)
+logger = get_app_logger('routes.report')
 
 
 @reports_bp.route('/reports', methods=['GET'])
@@ -59,10 +61,22 @@ def generate_report_route():
         period_from = parse_report_date(period_from_raw)
         period_to = parse_report_date(period_to_raw)
     except ValueError:
+        log_audit_event(
+            'report_generate',
+            user_id=user_id,
+            status='ERROR',
+            details='invalid period date format',
+        )
         flash('Некорректный формат даты периода.', 'error')
         return redirect(url_for('reports.reports_page'))
 
     if period_from and period_to and period_from > period_to:
+        log_audit_event(
+            'report_generate',
+            user_id=user_id,
+            status='ERROR',
+            details='period_from greater than period_to',
+        )
         flash('Дата начала периода не может быть позже даты окончания.', 'error')
         return redirect(url_for('reports.reports_page'))
 
@@ -83,11 +97,31 @@ def generate_report_route():
             period_from=period_from,
             period_to=period_to,
         )
+        log_audit_event(
+            'report_generate',
+            user_id=user_id,
+            status='OK',
+            details=f"type={report_type}, format={file_format}, project_id={project_id_raw or 'none'}",
+        )
     except (ValueError, PermissionError) as exc:
+        logger.warning("Report generation rejected for user_id=%s: %s", user_id, exc)
+        log_audit_event(
+            'report_generate',
+            user_id=user_id,
+            status='ERROR',
+            details=f"type={report_type}, error={exc}",
+        )
         flash(str(exc), 'error')
         return redirect(url_for('reports.reports_page'))
     except Exception as exc:
         db.session.rollback()
+        logger.exception("Unexpected error while generating report for user_id=%s", user_id)
+        log_audit_event(
+            'report_generate',
+            user_id=user_id,
+            status='ERROR',
+            details=f"type={report_type}, error={exc}",
+        )
         flash(f'Ошибка при формировании отчёта: {exc}', 'error')
         return redirect(url_for('reports.reports_page'))
 
@@ -123,11 +157,34 @@ def import_tasks_report_route():
 
     try:
         result = import_tasks_from_file(uploaded, project=project, actor_user_id=user_id)
+        log_audit_event(
+            'tasks_import',
+            user_id=user_id,
+            status='OK',
+            details=(
+                f"project_id={project.id}, file={uploaded.filename}, "
+                f"imported={result['imported']}, errors={len(result['errors'])}"
+            ),
+        )
     except (ValueError, PermissionError) as exc:
+        logger.warning("Task import rejected for user_id=%s, project_id=%s: %s", user_id, project.id, exc)
+        log_audit_event(
+            'tasks_import',
+            user_id=user_id,
+            status='ERROR',
+            details=f"project_id={project.id}, error={exc}",
+        )
         flash(str(exc), 'error')
         return redirect(url_for('reports.reports_page'))
     except Exception as exc:
         db.session.rollback()
+        logger.exception("Unexpected error during task import for user_id=%s, project_id=%s", user_id, project.id)
+        log_audit_event(
+            'tasks_import',
+            user_id=user_id,
+            status='ERROR',
+            details=f"project_id={project.id}, error={exc}",
+        )
         flash(f'Ошибка при импорте файла: {exc}', 'error')
         return redirect(url_for('reports.reports_page'))
 
@@ -150,9 +207,22 @@ def download_report_log(report_id: int):
 
     file_path = Path(entry.file_path)
     if not file_path.exists() or not file_path.is_file():
+        logger.warning("Report file missing on disk for report_id=%s: %s", report_id, file_path)
+        log_audit_event(
+            'report_download',
+            user_id=session.get('user_id'),
+            status='ERROR',
+            details=f"report_id={report_id}, missing_file={file_path}",
+        )
         flash('Файл отчёта не найден на диске.', 'error')
         return redirect(url_for('reports.reports_page'))
 
+    log_audit_event(
+        'report_download',
+        user_id=session.get('user_id'),
+        status='OK',
+        details=f"report_id={report_id}, file={file_path.name}",
+    )
     return send_file(file_path, as_attachment=True, download_name=file_path.name)
 
 
@@ -176,9 +246,22 @@ def print_report_page():
             period_to=period_to,
         )
     except (ValueError, PermissionError) as exc:
+        logger.warning("Print report rejected for user_id=%s: %s", user_id, exc)
+        log_audit_event(
+            'report_print',
+            user_id=user_id,
+            status='ERROR',
+            details=f"type={report_type}, error={exc}",
+        )
         flash(str(exc), 'error')
         return redirect(url_for('reports.reports_page'))
 
+    log_audit_event(
+        'report_print',
+        user_id=user_id,
+        status='OK',
+        details=f"type={report_type}, project_id={project_id_raw or 'none'}",
+    )
     return render_template(
         'print_report.html',
         nav_items=NAV_ITEMS,
