@@ -1,24 +1,26 @@
 import urllib
 from flask_sqlalchemy import SQLAlchemy
-from config import AppConfig
 
 db = SQLAlchemy()
 
 
-def get_db_uri() -> str:
-    """Формирует строку подключения к MSSQL из конфигурации."""
+def get_db_uri():
+    # Твое точное имя сервера из SSMS
+    server = 'localhost\\SQLEXPRESS'
+    database = 'TaskProgDB'
+
     params = urllib.parse.quote_plus(
-        f"DRIVER={{{AppConfig.DB_DRIVER}}};"
-        f"SERVER={AppConfig.DB_SERVER};"
-        f"DATABASE={AppConfig.DB_NAME};"
-        f"Trusted_Connection={AppConfig.DB_TRUSTED_CONNECTION};"
-        f"TrustServerCertificate={AppConfig.DB_TRUST_CERT};"
+        f"DRIVER={{ODBC Driver 17 for SQL Server}};"
+        f"SERVER={server};"
+        f"DATABASE={database};"
+        "Trusted_Connection=yes;"
+        "TrustServerCertificate=yes;"
     )
     return f"mssql+pyodbc:///?odbc_connect={params}"
 
-
-def check_db_connection() -> None:
+def check_db_connection():
     """Проверяет подключение к базе данных и пишет результат в консоль."""
+    from database.db_config import db
     try:
         db.session.execute(db.text('SELECT 1'))
         print("Подключение к SQL Server успешно!")

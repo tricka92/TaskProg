@@ -1,9 +1,7 @@
-"""Параметры планировщика, синхронизированные с конфигурацией приложения."""
+"""Параметры планировщика. Позже переедут в конфиг-файл (лаба по конфигурированию)."""
 
-from config import AppConfig
-
-MAX_HOURS_PER_DAY = AppConfig.MAX_HOURS_PER_DAY
-MAX_TASKS_PER_DAY = AppConfig.MAX_TASKS_PER_DAY
-DEFAULT_TASK_HOURS = AppConfig.DEFAULT_TASK_HOURS
-PLAN_HORIZON_DAYS = AppConfig.PLAN_HORIZON_DAYS
-VISIBLE_DAYS = AppConfig.VISIBLE_DAYS
+MAX_HOURS_PER_DAY = 6.0     # максимум часов работы в день
+MAX_TASKS_PER_DAY = 3       # максимум задач в день
+DEFAULT_TASK_HOURS = 1.0    # оценка в часах, если не указана
+PLAN_HORIZON_DAYS = 60      # горизонт расчёта плана в днях
+VISIBLE_DAYS = 14           # сколько дней вперёд можно листать на главной
