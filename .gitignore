@@ -4,3 +4,9 @@ __pycache__/
 dist/
 *.egg-info/
 .env
+
+# Local runtime artifacts
+instance/logs/*
+instance/reports/*
+instance/reports.txt
+instance/*.db
