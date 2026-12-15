@@ -105,4 +105,20 @@
       {% endif %}
     </div>
   </section>
+
+    <div id="addMemberModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(9,30,66,0.5); z-index: 1000; align-items: center; justify-content: center;">
+      <div class="card" style="width: 400px; padding: 24px;">
+        <h2 style="margin-bottom: 16px;">{{ t('projects.add_member_title') }}</h2>
+        <form method="POST" action="{{ url_for('projects.add_member', project_id=project.id) }}">
+          <div class="form-group">
+            <label for="username">Никнейм пользователя (латиница)</label>
+            <input class="input" type="text" id="username" name="username" placeholder="ivan_ivanov" required>
+          </div>
+          <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 24px;">
+            <button type="button" class="btn" onclick="document.getElementById('addMemberModal').style.display='none'">Отмена</button>
+            <button type="submit" class="btn btn-primary">Добавить</button>
+          </div>
+        </form>
+      </div>
+    </div>
 {% endblock %}

@@ -18,7 +18,7 @@ from functional.services.task import (
     STATUSES,
 )
 from functional.helpers import login_required, NAV_ITEMS
-from database.models import Project, ProjectMember, Task, User
+from database.models import Project, ProjectMember, Task, TaskAssignee, User
 
 projects_bp = Blueprint('projects', __name__)
 
@@ -63,7 +63,13 @@ def project_detail(project_id):
     project = Project.query.get_or_404(project_id)
 
     is_member = ProjectMember.query.filter_by(project_id=project_id, user_id=user_id).first()
-    if not is_member and project.owner_id != user_id:
+    is_task_assignee = (
+        Task.query
+        .join(TaskAssignee, TaskAssignee.task_id == Task.id)
+        .filter(Task.project_id == project_id, TaskAssignee.user_id == user_id)
+        .first()
+    )
+    if not is_member and not is_task_assignee and project.owner_id != user_id:
         abort(403)
 
     tasks = Task.query.filter_by(project_id=project_id).all()
